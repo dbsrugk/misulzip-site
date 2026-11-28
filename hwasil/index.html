@@ -426,6 +426,12 @@ body.padOpen #hud { visibility: hidden; }
 .opt.on { background: var(--ink); color: var(--paper); }
 .dressFoot { display: flex; gap: 8px; }
 .dressFoot .btn { flex: 1; }
+#quitAsk { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgba(20, 12, 6, 0.55); padding: 20px; }
+#quitAsk[hidden] { display: none; }
+#quitAsk .sheet { max-width: 340px; width: 100%; border-radius: 18px; padding: 20px; text-align: center; }
+#quitAsk p { color: var(--muted); margin: 8px 0 16px; }
+.quitRow { display: flex; gap: 10px; justify-content: center; }
+.quitRow .btn { flex: 1; padding: 12px 8px; }
 #works, #rooms, #places, #fame, #fun, #collab, #suggest {
   position: fixed;
   inset: 0;
@@ -852,6 +858,7 @@ body.padOpen #hud { visibility: hidden; }
     <p class="empty" id="suggestMsg" hidden></p>
   </div>
 </div>
+<div id="quitAsk" hidden><div class="sheet" role="alertdialog" aria-label="나가기 확인"><h2>도토리 미술관을 나갈까요?</h2><p>뒤로가기를 한 번 더 누르거나 「나가기」를 누르면 종료돼요.</p><div class="quitRow"><button class="btn primary" id="quitStay" type="button">계속 놀기</button><button class="btn" id="quitGo" type="button">나가기</button></div></div></div>
 <div id="places" hidden>
   <div class="sheet" role="dialog" aria-label="장소 이동">
     <div class="sheetHead"><h2>장소 이동</h2><button class="btn" id="placesClose" type="button">닫기</button></div>
@@ -4911,6 +4918,16 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
   const START = { x: 0, z: 20.5 };
   const pos = { x: START.x, z: START.z };
   let heading = Math.PI, camYaw = 0, camPitch = 0.5, camDist = 24, camTx = pos.x, camTz = pos.z;
+  /* the phone's back button: first it closes whatever is open; with nothing open it asks before leaving. A second back while the question is up really leaves */
+  function backTrap() { try { history.pushState({ hw: 1 }, ''); } catch (e) {} }
+  window.addEventListener('popstate', () => { if (!started) return; const q = $('#quitAsk');
+    if (!q.hidden) return;                                                    /* back again while asked: the browser is already leaving */
+    if (pad.open) { $('#padClose').click(); backTrap(); return; }
+    const open = Array.from(document.querySelectorAll('body > div:not([hidden]) > .sheet')).map(e => e.parentNode).filter(e => e.id !== 'quitAsk' && e.id !== 'intro');
+    if (open.length) { const top = open[open.length - 1], b = top.querySelector('.sheetHead .btn, [id$="Close"]'); if (b) b.click(); else top.hidden = true; backTrap(); return; }
+    q.hidden = false; });
+  $('#quitStay').addEventListener('click', () => { $('#quitAsk').hidden = true; backTrap(); });
+  $('#quitGo').addEventListener('click', () => { history.back(); setTimeout(() => { try { window.close(); } catch (e) {} $('#quitAsk').querySelector('p').textContent = '이 창을 닫으면 종료돼요.'; }, 400); });
   let started = false, walkPhase = 0, walkAmp = 0, tNow = 0, myEasel = -1, mySeat = -1, curSp = 0, wdx = 0, wdz = 0, puffT = 0;
   const joy = { x: 0, y: 0 }, keys = {};
   const SPEED = 7.5; let runHinted = false;
@@ -5269,7 +5286,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     if (!ok) { $('#intro').hidden = false; $('#codeField').hidden = false; codeMsg('코드가 맞지 않아요. 한 번 더 확인해 주세요.'); $('#codeInput').select(); return; }
     const nm = sanitize($('#nameInput').value).slice(0, 10);
     if (nm) { myName = nm; store('hw-name', nm); myPlate.set(myName); }
-    started = true; $('#intro').hidden = true; store('hw-in', '1'); music.unlock(); setTimeout(() => music.hint(), 1600);
+    started = true; backTrap(); $('#intro').hidden = true; store('hw-in', '1'); music.unlock(); setTimeout(() => music.hint(), 1600);
     setTimeout(() => { if (!store('hw-fame')) { store('hw-fame', '1'); toast('🏆 아래 「더보기」의 「명예의 전당」에서 인기 작품을 보고 바로 찾아갈 수 있어요', 6000); } }, 5000);   /* remembered: a reload goes straight back in */
     pushPresence(true);
     sendPing(); setInterval(() => { if (!document.hidden) sendPing(); }, 240000);   /* visit log for the daily report */
@@ -7741,15 +7758,17 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     if (!MV.raf && !$('#places').hidden && placesTab === 'map') MV.raf = setTimeout(() => { MV.raf = 0; if (!$('#places').hidden && placesTab === 'map' && !MV.pt.size) drawPlacesMap(); }, 450);   /* keeps the "you are here" ring breathing, and follows me if I am walking */
   }
   /* the map's own view: pinch or the wheel zooms about the fingers, a drag pans, the buttons zoom about the middle, a short tap on a dot goes there */
-  const MV = { s: 1, ox: 0, oy: 0, W: 300, H: 300, hit: [], me: [0, 0], pt: new Map(), d0: 0, moved: 0, sel: '', raf: 0 };
+  const MV = { s: 1, ox: 0, oy: 0, W: 300, H: 300, hit: [], me: [0, 0], pt: new Map(), d0: 0, moved: 0, p0: [0, 0], sel: '', raf: 0 };
+  window.__mv = MV;
   function mapZoom(s2, px, py) { s2 = clamp(s2, 1, 6); if (px === undefined) { px = MV.W / 2; py = MV.H / 2; } MV.ox = px - (px - MV.ox) * s2 / MV.s; MV.oy = py - (py - MV.oy) * s2 / MV.s; MV.s = s2; drawPlacesMap(); }
   { const cv = $('#placesMap'), at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-    cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch (er) {} MV.pt.set(e.pointerId, at(e)); if (MV.pt.size === 1) MV.moved = 0; if (MV.pt.size === 2) { const a = Array.from(MV.pt.values()); MV.d0 = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); MV.moved = 99; } });
+    cv.addEventListener('pointerdown', e => { if (e.isPrimary) MV.pt.clear();   /* a finger whose lift was never reported must not block the next touch */
+      try { cv.setPointerCapture(e.pointerId); } catch (er) {} MV.pt.set(e.pointerId, at(e)); if (MV.pt.size === 1) { MV.moved = 0; MV.p0 = at(e); } if (MV.pt.size === 2) { const a = Array.from(MV.pt.values()); MV.d0 = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); MV.moved = 99; } });
     cv.addEventListener('pointermove', e => { if (!MV.pt.has(e.pointerId)) return; const o = MV.pt.get(e.pointerId), n = at(e);
-      if (MV.pt.size === 1) { MV.moved += Math.abs(n[0] - o[0]) + Math.abs(n[1] - o[1]); MV.pt.set(e.pointerId, n); if (MV.s > 1 && MV.moved > 6) { MV.ox += n[0] - o[0]; MV.oy += n[1] - o[1]; drawPlacesMap(); } }
+      if (MV.pt.size === 1) { MV.moved = Math.max(MV.moved, Math.hypot(n[0] - MV.p0[0], n[1] - MV.p0[1])); MV.pt.set(e.pointerId, n); if (MV.s > 1 && MV.moved > 12) { MV.ox += n[0] - o[0]; MV.oy += n[1] - o[1]; drawPlacesMap(); } }   /* moved: how far the finger has strayed from where it came down, so a slightly shaky tap is still a tap */
       else if (MV.pt.size === 2) { MV.pt.set(e.pointerId, n); const a = Array.from(MV.pt.values()), d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); if (MV.d0 > 10) mapZoom(MV.s * d / MV.d0, (a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2); MV.d0 = d; } });
-    const up = e => { if (!MV.pt.has(e.pointerId)) return; const n = at(e), tap = MV.pt.size === 1 && MV.moved < 8 && e.type === 'pointerup'; MV.pt.delete(e.pointerId);
-      if (tap) { let b = null, bd = 28; MV.hit.forEach(h => { const d = Math.hypot(h.x - n[0], h.y - n[1]); if (d < bd) { bd = d; b = h; } }); if (b) { if (b.shown || MV.sel === b.pl.name) { MV.sel = ''; goPlace(b.pl); } else { MV.sel = b.pl.name; drawPlacesMap(); } } else if (MV.sel) { MV.sel = ''; drawPlacesMap(); } } };
+    const up = e => { if (!MV.pt.has(e.pointerId)) return; const n = at(e), tap = MV.pt.size === 1 && MV.moved <= 12 && e.type === 'pointerup'; MV.pt.delete(e.pointerId);
+      if (tap) { let b = null, bd = 30; MV.hit.forEach(h => { const d = Math.hypot(h.x - n[0], h.y - n[1]); if (d < bd) { bd = d; b = h; } }); if (b) { if (b.shown || MV.sel === b.pl.name) { MV.sel = ''; goPlace(b.pl); } else { MV.sel = b.pl.name; drawPlacesMap(); } } else if (MV.sel) { MV.sel = ''; drawPlacesMap(); } } };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     cv.addEventListener('wheel', e => { e.preventDefault(); const n = at(e); mapZoom(MV.s * (e.deltaY < 0 ? 1.25 : 0.8), n[0], n[1]); }, { passive: false });
     $('#mapIn').addEventListener('click', () => mapZoom(MV.s * 1.5)); $('#mapOut').addEventListener('click', () => mapZoom(MV.s / 1.5));
