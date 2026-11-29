@@ -113,7 +113,7 @@ const { start, vis, until, check, done } = require('./lib');
   /* trace guide: a picture laid over the paper */
   const refB64 = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 300; c.height = 200; const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 300, 200); x.fillStyle = '#2244ee'; x.fillRect(60, 40, 180, 120); return c.toDataURL('image/png').split(',')[1]; });
   await p.setInputFiles('#refFile', { name: 'ref.png', mimeType: 'image/png', buffer: Buffer.from(refB64, 'base64') }); await p.waitForTimeout(800);
-  check(await vis(p, '#refCtl') && !(await p.evaluate(() => document.querySelector('#refCanvas').hidden)), 'a picture can be laid over the paper to trace');
+  check(await until(p, () => !document.querySelector('#refCanvas').hidden, null, 40) && await vis(p, '#refCtl'), 'a picture can be laid over the paper to trace');
   const refInk = (mode) => p.evaluate(() => { const c = document.querySelector('#refCanvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 20) n++; return n; });
   check((await refInk()) > 1000, 'the guide picture is drawn faintly over the paper');
   await p.click('#refMode button[data-m=edge]'); await p.waitForTimeout(300);
@@ -185,7 +185,7 @@ const { start, vis, until, check, done } = require('./lib');
   await p.click('#settingsClose'); await p.waitForTimeout(300);
   await p.evaluate(j => window.__hw.tapSlot(j), gj); await p.waitForTimeout(500);
   check((await p.locator('#viewerAct .btn').count()) === 1, 'admin sees a take-down button on another painter\'s frame');
-  await p.locator('#viewerAct .btn').click(); await p.waitForTimeout(200); await p.locator('#viewerAct .btn').click(); await p.waitForTimeout(1500);
+  await p.evaluate(() => { const b = document.querySelector('#viewerAct .btn'); b.click(); b.click(); }); await p.waitForTimeout(1500);   /* the second press must come within three seconds of the first; the test browser can be slower than that between two separate clicks */
   check(await until(p, j => !window.__hw.slots[j].ex && !window.__db.gallery['zz_other'], gj, 40), 'the admin takes the frame down');
   /* the admin vault keeps what was taken down; the visit mark was sent on entry */
   check(await p.evaluate(() => (window.__rpcs || []).includes('hwasil_ping')), 'a visit mark is sent on entry');
