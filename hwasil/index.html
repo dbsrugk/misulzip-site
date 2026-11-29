@@ -7741,10 +7741,16 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     /* pins and names */
     const hit = [], boxes = [], order = PLACES.slice().sort((a, b) => { const ia = MAP_PRI.indexOf(a.name), ib = MAP_PRI.indexOf(b.name); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); }), RING = { ex: '#8a4a47', out: '#3f7a4f', mk: '#3b6fb6' }, pins = [];
     const fs = 12; g.textBaseline = 'middle';
-    order.forEach(pl => { const px = X(pl.x), py = ZU(pl.z), near = pins.some(q => Math.hypot(q[0] - px, q[1] - py) < 17), sel = MV.sel === pl.name, small = near && !sel;
-      pins.push([px, py]); g.beginPath(); g.arc(px, py, small ? 4.5 : 10, 0, 6.2832); g.fillStyle = small ? RING[catOf(pl)] : '#fffdf6'; g.fill(); g.lineWidth = small ? 1.5 : 2.2; g.strokeStyle = small ? '#fffdf6' : RING[catOf(pl)]; g.stroke();
+    /* places that would sit on top of each other are gathered under the most important one, which wears a count; tapping it zooms in until they come apart */
+    const GR = MV.s < 5.9 ? 21 : 0, leads = [];
+    order.forEach(pl => { const px = X(pl.x), py = ZU(pl.z); let ld = null; if (MV.sel !== pl.name) leads.forEach(q => { if (!ld && Math.hypot(q.x - px, q.y - py) < GR) ld = q; });
+      if (ld) { ld.grp++; return; }
+      leads.push({ pl: pl, x: px, y: py, shown: false, grp: 0 }); });
+    leads.forEach(h => { const pl = h.pl, px = h.x, py = h.y, small = false;
+      g.beginPath(); g.arc(px, py, small ? 4.5 : 10, 0, 6.2832); g.fillStyle = small ? RING[catOf(pl)] : '#fffdf6'; g.fill(); g.lineWidth = small ? 1.5 : 2.2; g.strokeStyle = small ? '#fffdf6' : RING[catOf(pl)]; g.stroke();
       if (!small) { g.font = '12px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#33261c'; g.fillText(MAP_ICON[pl.name] || '📍', px, py + 0.5); }
-      hit.push({ pl: pl, x: px, y: py, shown: false }); });
+      hit.push(h); });
+    hit.forEach(h => { if (!h.grp) return; const bx = h.x + 8, by = h.y - 8; g.beginPath(); g.arc(bx, by, 7, 0, 6.2832); g.fillStyle = '#e0453a'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#fffdf6'; g.stroke(); g.font = '700 9px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText('+' + h.grp, bx, by + 0.5); });
     const label = (h, force) => { const pl = h.pl; g.font = '700 ' + fs + 'px "Gowun Dodum", sans-serif'; const tw = g.measureText(pl.name).width, tries = [[13, 0], [-13 - tw, 0], [-tw / 2, 17], [-tw / 2, -17], [13, 12], [-13 - tw, 12], [13, -12], [-13 - tw, -12]];
       for (let i = 0; i < tries.length; i++) { const lx = h.x + tries[i][0], ly = h.y + tries[i][1]; if (lx < 3 || lx + tw > W - 3 || ly < 9 || ly > H - 9) continue;
         if (!force && (boxes.some(r => lx < r[0] + r[2] + 4 && lx + tw + 4 > r[0] && Math.abs(ly - r[1]) < fs + 2) || hit.some(q => q !== h && q.x > lx - 11 && q.x < lx + tw + 11 && Math.abs(q.y - ly) < 13))) continue;
@@ -7768,7 +7774,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
       if (MV.pt.size === 1) { MV.moved = Math.max(MV.moved, Math.hypot(n[0] - MV.p0[0], n[1] - MV.p0[1])); MV.pt.set(e.pointerId, n); if (MV.s > 1 && MV.moved > 12) { MV.ox += n[0] - o[0]; MV.oy += n[1] - o[1]; drawPlacesMap(); } }   /* moved: how far the finger has strayed from where it came down, so a slightly shaky tap is still a tap */
       else if (MV.pt.size === 2) { MV.pt.set(e.pointerId, n); const a = Array.from(MV.pt.values()), d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); if (MV.d0 > 10) mapZoom(MV.s * d / MV.d0, (a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2); MV.d0 = d; } });
     const up = e => { if (!MV.pt.has(e.pointerId)) return; const n = at(e), tap = MV.pt.size === 1 && MV.moved <= 12 && e.type === 'pointerup'; MV.pt.delete(e.pointerId);
-      if (tap) { let b = null, bd = 30; MV.hit.forEach(h => { const d = Math.hypot(h.x - n[0], h.y - n[1]); if (d < bd) { bd = d; b = h; } }); if (b) { if (b.shown || MV.sel === b.pl.name) { MV.sel = ''; goPlace(b.pl); } else { MV.sel = b.pl.name; drawPlacesMap(); } } else if (MV.sel) { MV.sel = ''; drawPlacesMap(); } } };
+      if (tap) { let b = null, bd = 30; MV.hit.forEach(h => { const d = Math.hypot(h.x - n[0], h.y - n[1]); if (d < bd) { bd = d; b = h; } }); if (b) { if (b.grp) { MV.sel = ''; mapZoom(MV.s * 1.8, b.x, b.y); } else if (b.shown || MV.sel === b.pl.name) { MV.sel = ''; goPlace(b.pl); } else { MV.sel = b.pl.name; drawPlacesMap(); } } else if (MV.sel) { MV.sel = ''; drawPlacesMap(); } } };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     cv.addEventListener('wheel', e => { e.preventDefault(); const n = at(e); mapZoom(MV.s * (e.deltaY < 0 ? 1.25 : 0.8), n[0], n[1]); }, { passive: false });
     $('#mapIn').addEventListener('click', () => mapZoom(MV.s * 1.5)); $('#mapOut').addEventListener('click', () => mapZoom(MV.s / 1.5));
