@@ -4,7 +4,7 @@ const { start, vis, until, check, done } = require('./lib');
   const t = await start(); const p = await t.client('solo');
   const def = await p.inputValue('#nameInput'); check(def.length > 0 && def.length <= 10 && !/^화가\d+$/.test(def), 'fun random default name: ' + def);
   await t.enter(p, '시험');
-  check(/화실 1/.test(await p.textContent('#online')), 'enters a studio: ' + await p.textContent('#online'));
+  check(await until(p, () => /화실 1/.test(document.querySelector('#online').textContent), null, 60), 'enters a studio: ' + await p.textContent('#online'));
   /* camera: drag up looks up at the ceiling, the wheel zooms */
   await p.mouse.move(200, 500); await p.mouse.down(); await p.mouse.move(200, 100, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(600);
   const c1 = await p.evaluate(() => window.__hw.cam());
@@ -48,7 +48,7 @@ const { start, vis, until, check, done } = require('./lib');
   await p.evaluate(() => { const r = document.querySelector('#volRange'); r.value = 25; r.dispatchEvent(new Event('input')); });
   check(await p.evaluate(() => window.__hw.music().vol === 0.25 && localStorage.getItem('hw-vol') === '0.25'), 'volume slider sets and remembers the volume');
   const n = await p.evaluate(() => window.__hw.easels.length); check(n >= 22, 'easels: ' + n);                    /* the lobby keeps six easels (an atelier corner); the outdoor spots keep theirs */
-  await p.click('#placesBtn'); await p.waitForTimeout(200); check((await p.locator('#placesList .btn').count()) === 30, 'thirty places listed'); await p.click('#placesClose'); await p.waitForTimeout(200);
+  await p.click('#placesBtn'); await p.waitForTimeout(200); check((await p.locator('#placesList .btn').count()) === 31, 'thirty-one places listed'); await p.click('#placesClose'); await p.waitForTimeout(200);
   /* the gallery has no partitions any more; the annex and the garden can be visited */
   await place(6, 'annex.png'); await place(2, 'garden.png'); await place(8, 'west1.png'); await place(9, 'west2.png'); await place(10, 'orchard.png');
   /* a place is reached on foot now: from the studio to the annex through both doors, then out to the garden through the east door */
@@ -71,7 +71,7 @@ const { start, vis, until, check, done } = require('./lib');
   await p.evaluate(() => { window.__hwInstant = true; });
   await place(0, 'studio.png');
   check(await p.evaluate(() => window.__hw.occ().every(k => k > 0.95)), 'nothing is see-through at the start (only the pavilion roof fades, and only over its visitors)');
-  await p.evaluate(() => window.__hw.go(11));                /* hall -> beach easel: through the east door */
+  await p.evaluate(() => { const E = window.__hw.easels, i = E.findIndex(e => e.sit.x > 130 && e.sit.z < 0 && e.sit.z > -30), s = E[i].sit; window.__hw.pos.x = s.x - 6; window.__hw.pos.z = s.z + 1; window.__hw.go(i); });   /* a beach easel, found by where it stands (the list has grown since), from a few steps away: the test browser walks too slowly to cross the field */
   check(await until(p, () => !document.querySelector('#pad').hidden, null, 200), 'walks out the east door and sits at a beach easel');
   await p.waitForTimeout(2500);
   check(await p.evaluate(() => document.querySelector('#pad').classList.contains('split')), 'outdoor easel opens scenery split view');

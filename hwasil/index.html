@@ -1148,6 +1148,8 @@ body.padOpen #hud { visibility: hidden; }
   const HOKU = { x0: 125, x1: 145, z0: 204, z1: 240, wx: 184, wz: 222 };   /* Hokusai's wave pavilion on the beach, and where the Great Wave stands in the sea */
   const REN = { x0: 38, x1: 78, z0: 303, z1: 331 };   /* Renoir's open-air dance garden, in the south-west corner of the field, a short walk from the night market */
   const inRen = (x, z, m) => x > REN.x0 - (m || 0) && x < REN.x1 + (m || 0) && z > REN.z0 - (m || 0) && z < REN.z1 + (m || 0);
+  const DEGA = { x0: 106, x1: 144, z0: 303, z1: 331 };   /* Degas's open-air ballet stage, in the south-east corner of the field, across the south road from Renoir */
+  const inDeg = (x, z, m) => x > DEGA.x0 - (m || 0) && x < DEGA.x1 + (m || 0) && z > DEGA.z0 - (m || 0) && z < DEGA.z1 + (m || 0);
   const inHoku = (x, z, m) => x > HOKU.x0 - (m || 0) && x < HOKU.x1 + (m || 0) && z > HOKU.z0 - (m || 0) && z < HOKU.z1 + (m || 0);
   const HANOK = { x0: 68, x1: 116, z0: 446, z1: 506, h: 15 };   /* the throne hall of the acorn palace, south of the night market: a wide timber hall of old Korean paintings, with easels and visitors' frames inside */
   const PALC = { x0: 50, x1: 134, z0: 400, z1: 512, cx: 92 };   /* the palace grounds: gate, paved court, two galleries (easels west, visitors' frames east), the hall at the far end */
@@ -2685,7 +2687,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
   let galCol = null, exhibits = [];
   const FD = { s: 2.6, m: 4.0, l: 6.6 };                 /* longest side of the picture area per frame size */
   const FRAME_T = 0.2;
-  const ROOMS = ['gallery', 'annex', 'westa', 'westb', 'garden', 'orchard', 'cave', 'sea', 'palace', 'goghv', 'monetv', 'renoirv', 'hokuv', 'studio'];
+  const ROOMS = ['gallery', 'annex', 'westa', 'westb', 'garden', 'orchard', 'cave', 'sea', 'palace', 'goghv', 'monetv', 'renoirv', 'degasv', 'hokuv', 'studio'];
   function roomOf(r) { return ROOMS.indexOf(r) >= 0 ? r : 'gallery'; }
   const EMPTYS = [];                                       /* eight gentle pictures for frames nobody has hung anything in yet, so an empty wall is still a pretty one */
   let emptyTex = null, emptyLabelTex = null, farTex = null, farLabelTex = null, evTex = null, evLabelTex = null;
@@ -3130,6 +3132,56 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
       if (Math.abs(pos.x - cx) < 70 && Math.abs(pos.z - cz) < 70) { const t = performance.now() / 1000; DN.forEach(d => { d.g.rotation.y = t * d.sp + d.ph; d.g.position.y = 0.06 + Math.abs(Math.sin(t * 2.4 + d.ph)) * 0.09; }); } });
     window.__renoir = { pieces: P.length, lamps: LN.length / 3, dancers: DN.length };
   })();
+  /* ---------- houses of the masters, 6: Degas's ballet stage. Open to the sky like Renoir's garden across the road: a parquet practice floor with two barres,
+     a little theatre stage at the east end with a red curtain, a painted forest and footlights, three dancers turning on it, a piano, the Little Dancer on her plinth, and ten Degas along the two long sides. ---------- */
+  (function () {
+    const H = (window.MUSEUM_HOUSES || []).find(q => q.id === 'degas'); if (!H) return;
+    const R = DEGA, x0 = R.x0, x1 = R.x1, z0 = R.z0, z1 = R.z1, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, W = x1 - x0, Dp = z1 - z0, P = H.pieces, by = k => P.find(q => q.id === 'dg_' + k);
+    const at = (m, x, y, z) => { m.position.set(x, y, z); scene.add(m); return m; }, iron = L(0x3a3a44), white = L(0xf4efe2), wood = L(0x8a5f3c), gold = L(0xd9b35a), red = L(0xa8322e), skin = L(0xf3d2b8);
+    { const gv = new T.Mesh(new T.PlaneGeometry(W, Dp), new T.MeshLambertMaterial({ color: 0xded3c0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); gv.rotation.x = -Math.PI / 2; gv.position.set(cx, 0.035, cz); gv.userData.noShadow = true; scene.add(gv);
+      const ln = new T.Mesh(new T.PlaneGeometry(x0 - 91.4, 3.8), new T.MeshLambertMaterial({ color: 0xe6d3a3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); ln.rotation.x = -Math.PI / 2; ln.position.set((x0 + 91.4) / 2, 0.04, cz); ln.userData.noShadow = true; scene.add(ln);
+      const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d'); g.fillStyle = '#d2a878'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { g.fillStyle = (i + j) % 2 ? 'rgba(120,80,40,0.16)' : 'rgba(255,235,200,0.14)'; g.save(); g.translate(i * 32 + 16, j * 32 + 16); g.rotate((i + j) % 2 ? 0.785 : -0.785); g.fillRect(-20, -6, 40, 12); g.restore(); } const t = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(5, 3.5);
+      const fl = new T.Mesh(new T.PlaneGeometry(20, 14), new T.MeshLambertMaterial({ map: t, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); fl.rotation.x = -Math.PI / 2; fl.position.set(cx - 3, 0.06, cz); fl.userData.noShadow = true; scene.add(fl); }
+    const stand = (c, x, z, ry) => { const sl = hangCat(c, 'degas', x, z, ry, null, 0, 0, 0xffe6c0, 3.8), Dw = sl.D, hx = Math.cos(ry), hz = -Math.sin(ry), bk = -Math.cos(ry) * 0.25; [-1, 1].forEach(sd => { at(new T.Mesh(cyl(0.11, 0.14, 3.6, 6), white), x + hx * sd * (Dw * 0.42), 1.8, z + hz * sd * (Dw * 0.42) + bk); colliders.push({ x: x + hx * sd * (Dw * 0.42), z: z + hz * sd * (Dw * 0.42), r: 0.4 }); }); colliders.push({ x: x, z: z, r: 0.5 }); return sl; };
+    const xs = [x0 + 4.5, x0 + 11, x0 + 17.5, x0 + 24, x0 + 30.5];
+    ['yellow', 'bar', 'star', 'turning', 'hats'].forEach((k, i) => stand(by(k), xs[i], z0 + 1.2, 0));
+    ['two', 'harlequin', 'stage', 'opera', 'frieze'].forEach((k, i) => stand(by(k), xs[i], z1 - 1.2, Math.PI));
+    /* a dancer, built once and used five times: tutu, bodice, a bun, arms in a ring above her head */
+    const dancer = (col, armsUp) => { const g = new T.Group(), tu = L(col), pk = L(0xf2b8c0);
+      [-0.13, 0.13].forEach(k => put(g, new T.Mesh(cyl(0.09, 0.07, 1.25, 6), pk), 0, 0.62, k)); [0.34, 0.28, 0.22].forEach((h, i) => put(g, new T.Mesh(cyl(0.34, 0.95 - i * 0.1, 0.12, 14), tu), 0, 1.3 + i * 0.09, 0));
+      put(g, new T.Mesh(cyl(0.2, 0.26, 0.75, 10), tu), 0, 1.86, 0); put(g, new T.Mesh(new T.SphereGeometry(0.3, 12, 10), skin), 0, 2.5, 0); put(g, new T.Mesh(new T.SphereGeometry(0.31, 12, 8, 0, 6.2832, 0, 1.5), L(0x5a3a26)), 0, 2.53, 0).rotation.z = 0.25; put(g, new T.Mesh(new T.SphereGeometry(0.14, 8, 6), L(0x5a3a26)), -0.18, 2.82, 0);
+      if (armsUp) { const ar = new T.Mesh(new T.TorusGeometry(0.42, 0.055, 6, 14, Math.PI * 1.5), skin); ar.position.set(0, 2.62, 0); ar.rotation.set(0, Math.PI / 2, -Math.PI / 4); g.add(ar); } else { put(g, new T.Mesh(bx(0.09, 0.09, 1.3), skin), 0, 2.02, 0); }
+      return g; };
+    /* the stage: a platform across the east end, gilded posts, a red curtain drawn up at the sides, a painted forest behind, footlights along the front */
+    const SX = x1 - 3.6, SW = 17, LN = [], DN = [];
+    { at(new T.Mesh(bx(6.4, 0.8, SW), wood), SX, 0.4, cz); at(new T.Mesh(bx(6.5, 0.1, SW + 0.1), L(0xc99a6a)), SX, 0.84, cz); at(new T.Mesh(bx(0.3, 0.84, SW + 0.2), gold), SX - 3.3, 0.42, cz);
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#8fb7a8'); gr.addColorStop(0.55, '#5f8f6a'); gr.addColorStop(1, '#3f6b4a'); g.fillStyle = gr; g.fillRect(0, 0, 256, 128); for (let i = 0; i < 46; i++) { g.fillStyle = ['rgba(60,110,70,0.55)', 'rgba(150,190,120,0.5)', 'rgba(40,80,60,0.5)', 'rgba(230,200,140,0.35)'][i % 4]; g.beginPath(); g.ellipse((i * 53) % 256, 20 + (i * 29) % 80, 16 + (i * 7) % 18, 12 + (i * 5) % 12, 0, 0, 6.2832); g.fill(); } [30, 96, 170, 226].forEach(x => { g.fillStyle = 'rgba(70,50,36,0.8)'; g.fillRect(x, 40, 7, 88); });
+      const bd = new T.Mesh(new T.PlaneGeometry(SW - 1, 7.4), new T.MeshLambertMaterial({ map: new T.CanvasTexture(cv) })); bd.position.set(x1 - 0.7, 4.5, cz); bd.rotation.y = -Math.PI / 2; scene.add(bd); at(new T.Mesh(bx(0.3, 8.2, SW), L(0x4a3a30)), x1 - 0.45, 4.1, cz);
+      [-1, 1].forEach(sd => { at(new T.Mesh(cyl(0.3, 0.36, 8.2, 10), gold), SX - 2.9, 4.1, cz + sd * (SW / 2 - 0.3)); for (let k = 0; k < 4; k++) at(new T.Mesh(cyl(0.34 - k * 0.03, 0.42 - k * 0.03, 7.0 - k * 0.5, 8), red), SX - 2.5 + k * 0.1, 4.6 + k * 0.25, cz + sd * (SW / 2 - 1.0 - k * 0.55)); });
+      at(new T.Mesh(bx(0.7, 1.3, SW + 0.6), red), SX - 2.9, 8.6, cz); at(new T.Mesh(bx(0.8, 0.22, SW + 0.9), gold), SX - 2.9, 9.35, cz); for (let k = 0; k < 9; k++) { const sw = new T.Mesh(new T.SphereGeometry(1.0, 10, 6, 0, 6.2832, Math.PI / 2, Math.PI / 2), red); sw.scale.set(0.35, 0.8, 0.95); sw.position.set(SX - 2.9, 8.0, cz - SW / 2 + 0.95 + k * (SW - 1.9) / 8); scene.add(sw); }
+      const fm = new T.MeshBasicMaterial({ color: 0xfff0c8 }); for (let k = 0; k < 9; k++) { const z = cz - SW / 2 + 1.2 + k * (SW - 2.4) / 8; at(new T.Mesh(new T.SphereGeometry(0.17, 8, 6), fm), SX - 3.0, 1.0, z).userData.noShadow = true; LN.push(SX - 3.0, 1.05, z); }
+      for (let k = 0; k <= 8; k++) colliders.push({ x: SX - 2.2, z: cz - SW / 2 + k * SW / 8, r: 1.3 });
+      [[SX - 0.6, cz - 4.2, 0xcfe6f2], [SX + 0.4, cz, 0xf7d5dc], [SX - 0.6, cz + 4.2, 0xf6e7a8]].forEach((q, i) => { const d = dancer(q[2], true); d.position.set(q[0], 0.9, q[1]); scene.add(d); DN.push({ g: d, y: 0.9, ph: i * 1.9, sp: i === 1 ? 1.6 : -1.1 }); }); }
+    /* two barres on the practice floor, a dancer stretching at each; the upright piano and its stool by the stage */
+    [[cx - 7, cz - 3.2, 0xdfe9f5], [cx - 1, cz + 3.2, 0xf5dfe6]].forEach((q, i) => { [-1.9, 1.9].forEach(k => { at(new T.Mesh(cyl(0.06, 0.06, 1.7, 6), iron), q[0] + k, 0.85, q[1]); at(new T.Mesh(cyl(0.3, 0.34, 0.08, 8), iron), q[0] + k, 0.05, q[1]); }); const b = new T.Mesh(cyl(0.06, 0.06, 4.2, 8), wood); b.rotation.z = Math.PI / 2; b.position.set(q[0], 1.62, q[1]); scene.add(b);
+      const d = dancer(q[2], false); d.position.set(q[0] - 0.4, 0.06, q[1] + (i ? -0.75 : 0.75)); d.rotation.y = Math.PI / 2; scene.add(d); DN.push({ g: d, y: 0.06, ph: i * 2.6, sp: 0 });
+      colliders.push({ x: q[0] - 1.3, z: q[1], r: 0.9 }, { x: q[0] + 1.3, z: q[1], r: 0.9 }, { x: q[0], z: q[1], r: 0.9 }, { x: q[0] - 0.4, z: q[1] + (i ? -0.75 : 0.75), r: 0.7 }); });
+    { const px = SX - 5.6, pz = cz - 8.2, g = new T.Group(); g.position.set(px, 0, pz); scene.add(g); put(g, new T.Mesh(bx(1.0, 2.2, 2.6), L(0x4a2f24)), 0, 1.1, 0); put(g, new T.Mesh(bx(0.5, 0.14, 2.4), L(0x3a241c)), -0.7, 1.25, 0); put(g, new T.Mesh(bx(0.42, 0.04, 2.2), white), -0.72, 1.33, 0); for (let k = 0; k < 9; k++) put(g, new T.Mesh(bx(0.24, 0.05, 0.1), L(0x1e1e1e)), -0.64, 1.35, -0.96 + k * 0.24); put(g, new T.Mesh(bx(0.05, 0.5, 0.8), white), -0.52, 2.05, 0); put(g, new T.Mesh(cyl(0.4, 0.4, 0.12, 10), red), -1.7, 0.82, 0); put(g, new T.Mesh(cyl(0.07, 0.07, 0.8, 6), iron), -1.7, 0.4, 0); colliders.push({ x: px, z: pz, r: 1.5 }, { x: px - 1.7, z: pz, r: 0.5, low: true }); }
+    /* the Little Dancer by the way in: bronze, with a real cloth skirt and a ribbon in her hair, chin up and hands behind her back */
+    { const px = x0 + 7.5, pz = cz + 8, br = L(0x6b4a32), g = new T.Group(); g.position.set(px, 0, pz); g.rotation.y = -Math.PI / 2 - 0.4; scene.add(g); put(g, new T.Mesh(bx(1.6, 1.1, 1.6), L(0xd9d2c4)), 0, 0.55, 0); put(g, new T.Mesh(bx(1.3, 0.1, 1.3), wood), 0, 1.15, 0);
+      put(g, new T.Mesh(cyl(0.09, 0.08, 1.2, 6), br), 0.05, 1.8, -0.12); const lg = put(g, new T.Mesh(cyl(0.09, 0.08, 1.2, 6), br), 0.22, 1.78, 0.16); lg.rotation.x = 0.18; put(g, new T.Mesh(cyl(0.3, 0.8, 0.5, 12), L(0xe9dcc0)), 0.05, 2.5, 0); put(g, new T.Mesh(cyl(0.2, 0.26, 0.75, 10), br), 0.02, 3.05, 0).rotation.z = 0.08; const hd = put(g, new T.Mesh(new T.SphereGeometry(0.28, 12, 10), br), -0.06, 3.66, 0); put(g, new T.Mesh(cyl(0.07, 0.11, 0.6, 6), br), -0.22, 3.42, 0).rotation.z = -0.5; put(g, new T.Mesh(bx(0.3, 0.1, 0.06), L(0xe7c85a)), -0.36, 3.2, 0); [-0.2, 0.2].forEach(k => put(g, new T.Mesh(cyl(0.05, 0.05, 0.85, 5), br), -0.2, 2.9, k).rotation.z = -0.35);
+      colliders.push({ x: px, z: pz, r: 1.2 }); const pl = makeNamePlate('열네 살의 어린 무용수'); pl.sprite.scale.set(4.6, 1.2, 1); pl.sprite.position.set(px, 4.9, pz); scene.add(pl.sprite); }
+    /* four gas lamps at the corners of the floor */
+    const globeM = new T.MeshBasicMaterial({ color: 0xfff4dc }); [[cx - 13.5, cz - 7.5], [cx + 7.5, cz - 7.5], [cx - 13.5, cz + 7.5], [cx + 7.5, cz + 7.5]].forEach(q => { at(new T.Mesh(cyl(0.09, 0.15, 4.8, 8), iron), q[0], 2.4, q[1]); at(new T.Mesh(cyl(0.3, 0.38, 0.3, 8), iron), q[0], 0.15, q[1]); at(new T.Mesh(new T.SphereGeometry(0.42, 10, 8), globeM), q[0], 5.1, q[1]).userData.noShadow = true; at(new T.Mesh(cyl(0.3, 0.1, 0.2, 8), iron), q[0], 5.55, q[1]); LN.push(q[0], 5.1, q[1]); colliders.push({ x: q[0], z: q[1], r: 0.45 }); });
+    /* the way in from the south road */
+    { [-2.4, 2.4].forEach(k => { at(new T.Mesh(cyl(0.13, 0.16, 4.4, 8), gold), x0 - 0.6, 2.2, cz + k); colliders.push({ x: x0 - 0.6, z: cz + k, r: 0.45 }); }); at(new T.Mesh(bx(0.3, 0.5, 5.4), red), x0 - 0.6, 4.6, cz); at(new T.Mesh(bx(0.36, 0.12, 5.7), gold), x0 - 0.6, 4.9, cz);
+      const pl = makeNamePlate('드가의 발레 무대'); pl.sprite.scale.set(8.4, 2.1, 1); pl.sprite.position.set(x0 - 0.6, 7.0, cz); scene.add(pl.sprite); }
+    const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 64; const c2 = cv2.getContext('2d'), gr2 = c2.createRadialGradient(32, 32, 0, 32, 32, 32); gr2.addColorStop(0, 'rgba(255,255,255,1)'); gr2.addColorStop(0.4, 'rgba(255,255,255,0.4)'); gr2.addColorStop(1, 'rgba(255,255,255,0)'); c2.fillStyle = gr2; c2.fillRect(0, 0, 64, 64);
+    const hg = new T.BufferGeometry(); hg.setAttribute('position', new T.Float32BufferAttribute(LN, 3)); const halo = new T.Points(hg, new T.PointsMaterial({ map: new T.CanvasTexture(cv2), color: 0xffdcaa, size: 5, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, opacity: 0 })); halo.frustumCulled = false; halo.userData.noLos = true; scene.add(halo);
+    atmHooks.push(A => { halo.material.opacity = 0.85 * A.night; halo.visible = A.night > 0.03;
+      if (Math.abs(pos.x - cx) < 70 && Math.abs(pos.z - cz) < 70) { const t = performance.now() / 1000; DN.forEach(d => { if (d.sp) { d.g.rotation.y = t * d.sp + d.ph; d.g.position.y = d.y + Math.abs(Math.sin(t * 1.7 + d.ph)) * 0.12; } else d.g.rotation.z = Math.sin(t * 0.9 + d.ph) * 0.07; }); } });
+    window.__degas = { pieces: P.length, lamps: LN.length / 3, dancers: DN.length };
+  })();
   /* ---------- houses of the masters, 4: the hanok picture hall. A long tiled-roof hall south of the Yellow House, white plaster and dark timber, a wide wooden floor and a high beamed ceiling;
      ten Korean paintings from Cleveland (folk tigers, a bookshelf screen, peonies, a hunt, the Seven Jeweled Mountain...) hang far apart down its two long walls, moon jars and lanterns down the middle. ---------- */
   (function () {
@@ -3420,7 +3472,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
       });
     });
     left.forEach(ex => {
-      const sl = ['gallery', 'annex', 'westa', 'westb', 'garden', 'orchard', 'cave', 'sea', 'palace', 'goghv', 'monetv', 'renoirv', 'hokuv'].reduce((f, r) => f || slots.find(q => q.room === r && !q.ev && !used.has(q) && q.size === (ex.size === 's' || ex.size === 'l' ? ex.size : 'm')) || slots.find(q => q.room === r && !q.ev && !used.has(q)), null);
+      const sl = ['gallery', 'annex', 'westa', 'westb', 'garden', 'orchard', 'cave', 'sea', 'palace', 'goghv', 'monetv', 'renoirv', 'degasv', 'hokuv'].reduce((f, r) => f || slots.find(q => q.room === r && !q.ev && !used.has(q) && q.size === (ex.size === 's' || ex.size === 'l' ? ex.size : 'm')) || slots.find(q => q.room === r && !q.ev && !used.has(q)), null);
       if (sl) { used.add(sl); assign.set(sl, ex); }
     });
     slots.forEach(sl => {
@@ -3781,6 +3833,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     { name: '고흐의 노란 집', note: '「아를의 침실」 속으로 들어가는 명화의 집. 고흐 그림 10점', x: GOGH.x1 + 9, z: (GOGH.z0 + GOGH.z1) / 2, h: -Math.PI / 2, pitch: 0.2 },
     { name: '모네의 정원', note: '수련 연못과 초록 다리를 직접 건너는 정원. 모네 그림 10점', x: MONET.cx + MONET.rx + 2.6, z: MONET.cz - MONET.rz - 3, h: 0.25, pitch: 0.28 },
     { name: '르누아르의 무도회', note: '등불 아래 춤추는 야외 무도회장. 르누아르 그림 10점', x: REN.x1 + 7, z: (REN.z0 + REN.z1) / 2, h: Math.PI / 2, pitch: 0.2 },
+    { name: '드가의 발레 무대', note: '무용수들이 연습하는 야외 발레 무대. 드가 그림 10점', x: DEGA.x0 - 7, z: (DEGA.z0 + DEGA.z1) / 2, h: -Math.PI / 2, pitch: 0.2 },
     { name: '호쿠사이 파도관', note: '바다에 선 큰 파도를 바라보는 붉은 정자. 호쿠사이 판화 10점', x: HOKU.x1 + 3, z: (HOKU.z0 + HOKU.z1) / 2 + 12, h: Math.PI / 2 + 0.5, pitch: 0.12 },
     { name: '도토리 궁', note: '야시장 남쪽의 궁궐. 본전에 우리 옛 그림 10점, 행각에서 그리고 바로 걸어요', x: PALC.cx, z: PALC.z0 + 9, h: 0, pitch: 0.16 },
     { name: '등불 야시장', note: '언제 가도 밤이 내리는 등불 골목. 기와 노점 사이로 도토리 정령들이 장을 봐요', x: MKT.cx, z: MKT.z0 - 4, h: 0, pitch: 0.16 }
@@ -4117,7 +4170,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
       const rr2 = LAKE.r + 4 + rnd() * 3; treePts.push({ x: LAKE.x + Math.cos(a) * rr2, z: LAKE.z + Math.sin(a) * rr2, s: 0.55 + rnd() * 0.25, round: true });
     }
     const dm = new T.Object3D(), gc = new T.Color(), pine = [], round = [];
-    treePts.forEach(q => { const rd = q.round || rnd() < 0.4; if ((Math.abs(q.x - SCULPT.x) < 17 && q.z < SCULPT.z - SCULPT.d / 2 && q.z > SCULPT.z - SCULPT.d / 2 - 17) || (q.x > GOGH.x0 - 6 && q.x < 91 && q.z > GOGH.z0 - 7 && q.z < GOGH.z1 + 7) || (q.x > 93 && q.z > 214 && q.z < 230) || (q.x > HOKU.x0 - 6 && q.z > HOKU.z0 - 6 && q.z < HOKU.z1 + 6) || inRen(q.x, q.z, 3) || (q.x < 61 && q.z > 72 && q.z < 138) || (q.x < 74 && q.z > 236 && q.z < 250) || (Math.abs(q.x - MKT.cx) < 10 && q.z > 322)) { q.x = -999; return; }   /* no tree stands in front of the sculpture pavilion's entrance (the random numbers are still drawn, so nothing else moves) */
+    treePts.forEach(q => { const rd = q.round || rnd() < 0.4; if ((Math.abs(q.x - SCULPT.x) < 17 && q.z < SCULPT.z - SCULPT.d / 2 && q.z > SCULPT.z - SCULPT.d / 2 - 17) || (q.x > GOGH.x0 - 6 && q.x < 91 && q.z > GOGH.z0 - 7 && q.z < GOGH.z1 + 7) || (q.x > 93 && q.z > 214 && q.z < 230) || (q.x > HOKU.x0 - 6 && q.z > HOKU.z0 - 6 && q.z < HOKU.z1 + 6) || inRen(q.x, q.z, 3) || inDeg(q.x, q.z, 3) || (q.x < 61 && q.z > 72 && q.z < 138) || (q.x < 74 && q.z > 236 && q.z < 250) || (Math.abs(q.x - MKT.cx) < 10 && q.z > 322)) { q.x = -999; return; }   /* no tree stands in front of the sculpture pavilion's entrance (the random numbers are still drawn, so nothing else moves) */
       (rd ? round : pine).push(q); colliders.push({ x: q.x, z: q.z, r: 0.9 }); });
     const instMesh = (geo, mat, n) => { const m = new T.InstancedMesh(geo, mat, n); m.frustumCulled = false; if (HI) m.castShadow = true; scene.add(m); return m; };   /* instanced meshes are culled by the origin otherwise */
     /* faceted, hand-painted looking foliage: every crown is one merged geometry with a dark-to-light gradient painted into its vertex colours */
@@ -5943,7 +5996,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
       ['exManual', '직접 고르기', false, () => { closePad(); startHang(w); renderPlaces(); $('#places').hidden = false; }],   /* leave the easel, then pick a frame (the places list helps to walk there) */
       ['exNo', '나중에', false, () => {}]]);
   }
-  const AUTO_ROOMS = ['gallery', 'annex', 'westa', 'westb', 'garden', 'orchard', 'cave', 'sea', 'palace', 'goghv', 'monetv', 'renoirv', 'hokuv', 'studio'];
+  const AUTO_ROOMS = ['gallery', 'annex', 'westa', 'westb', 'garden', 'orchard', 'cave', 'sea', 'palace', 'goghv', 'monetv', 'renoirv', 'degasv', 'hokuv', 'studio'];
   function autoCandidates() {
     const SR = { m: 0, l: 1, s: 2 };
     return slots.filter(q => !q.ex && !q.ev).sort((a, b) =>
@@ -6008,7 +6061,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
   }
   $('#padSave').addEventListener('click', save);
 
-  const ROOM_NAME = { museum: '대회랑', gallery: '신진 작가관', annex: '별관', westa: '서쪽 전시관 1', westb: '서쪽 전시관 2', garden: '야외 전시 정원', orchard: '꽃길 정원', palace: '도토리 궁', goghv: '고흐의 노란 집', monetv: '모네의 정원', hokuv: '호쿠사이 파도관', renoirv: '르누아르의 무도회', cave: '동굴 갤러리', sea: '바닷속 갤러리', gogh: '고흐의 노란 집', monet: '모네의 정원', hokusai: '호쿠사이 파도관', hanok: '도토리 궁 본전', studio: '화실' };
+  const ROOM_NAME = { museum: '대회랑', gallery: '신진 작가관', annex: '별관', westa: '서쪽 전시관 1', westb: '서쪽 전시관 2', garden: '야외 전시 정원', orchard: '꽃길 정원', palace: '도토리 궁', goghv: '고흐의 노란 집', monetv: '모네의 정원', hokuv: '호쿠사이 파도관', renoirv: '르누아르의 무도회', degasv: '드가의 발레 무대', cave: '동굴 갤러리', sea: '바닷속 갤러리', gogh: '고흐의 노란 집', monet: '모네의 정원', hokusai: '호쿠사이 파도관', hanok: '도토리 궁 본전', studio: '화실' };
   const SIZE_NAME = { s: '작은', m: '보통', l: '큰' };
   async function takeDown(ex) {                           /* only the owner's own frames: the server checks it too */
     if (!galCol) return;
@@ -6846,6 +6899,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
       if (inGogh(x, z, 0.5)) return '고흐의 노란 집';
       if (inHoku(x, z, 1.5)) return '호쿠사이 파도관';
       if (inRen(x, z, 1)) return '르누아르의 무도회';
+      if (inDeg(x, z, 1)) return '드가의 발레 무대';
       if (inHanok(x, z, 1.5) || inPal(x, z)) return '도토리 궁';
       if (inMkt(x, z, 0)) return '등불 야시장';
       if (x < 59.5 && z > 76 && z < 136) return '모네의 정원';
@@ -7330,10 +7384,11 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
           const wm = new T.MeshBasicMaterial({ map: new T.CanvasTexture(cv), transparent: true, opacity: 0.5, depthWrite: false, blending: T.AdditiveBlending, fog: false }), wash = new T.Mesh(g2, wm); wash.frustumCulled = false; wash.renderOrder = 2; wash.userData.noShadow = wash.userData.noLos = true; scene.add(wash);
           atmHooks.push(A => { wm.opacity = 0.22 + 0.33 * indoorK + 0.2 * A.night; }); window.__wash = n; } }
       const eR = [], fR = []; { const rz = (REN.z0 + REN.z1) / 2; [[67, -4.5], [67, 4.5], [62.5, -5.5], [62.5, 5.5], [58, -5.5], [58, 5.5]].forEach(q => eR.push([q[0], rz + q[1]])); [-6.5, 6.5, -10.5, 10.5].forEach(d => fR.push([REN.x0 + 2, rz + d])); }   /* easels at the east end of the floor, looking across it to the bandstand; the visitors' frames either side of the bandstand */
-      window.__kits = { renoir: kit('르누아르 따라 그리기', 'renoirv', eR, 0, fR, Math.PI / 2), gogh: kit('고흐 따라 그리기', 'goghv', eG, 0, fG, 0), monet: kit('모네 따라 그리기', 'monetv', eM, 0, fM, 0), hoku: kit('호쿠사이 따라 그리기', 'hokuv', eH, Math.PI, fH, -Math.PI / 2), wings: nW }; }
+      const eD = [], fD = []; { const dz = (DEGA.z0 + DEGA.z1) / 2; [[115, -3.2], [113, 2.5], [119, 4.5], [119, -7.5], [124, -3], [113, 8]].forEach(q => eD.push([q[0], dz + q[1]])); [-6.6, 6.6, -10.4, 10.4].forEach(d => fD.push([DEGA.x0 + 1.2, dz + d])); }   /* easels on the practice floor, looking east to the stage; the visitors' frames either side of the way in */
+      window.__kits = { degas: kit('드가 따라 그리기', 'degasv', eD, Math.PI, fD, Math.PI / 2), renoir: kit('르누아르 따라 그리기', 'renoirv', eR, 0, fR, Math.PI / 2), gogh: kit('고흐 따라 그리기', 'goghv', eG, 0, fG, 0), monet: kit('모네 따라 그리기', 'monetv', eM, 0, fM, 0), hoku: kit('호쿠사이 따라 그리기', 'hokuv', eH, Math.PI, fH, -Math.PI / 2), wings: nW }; }
     { const m4 = new T.Matrix4(), zero = new T.Matrix4().makeScale(0, 0, 0); let cut = 0; FORM.forEach(fm => { if (!fm.isInstancedMesh) return; let ch = false; for (let i = 0; i < fm.count; i++) { fm.getMatrixAt(i, m4); const e = m4.elements; if (inGal(e[12], e[14])) { fm.setMatrixAt(i, zero); ch = true; cut++; } } if (ch) fm.instanceMatrix.needsUpdate = true; }); window.__galCut = cut; }
     /* nothing from the meadow grows through the floor of the Yellow House: every instanced tuft, flower, stone and bush inside its walls is taken away */
-    { const m4 = new T.Matrix4(), zero = new T.Matrix4().makeScale(0, 0, 0), v = new T.Vector3(); let cut = 0; scene.traverse(o => { if (!o.isInstancedMesh) return; o.updateMatrixWorld(); let ch = false; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); v.setFromMatrixPosition(m4).applyMatrix4(o.matrixWorld); if (v.y < 6 && ((!o.userData.ren && inRen(v.x, v.z, 0.3)) || inGogh(v.x, v.z, 0.35) || inHoku(v.x, v.z, 0.6) || inHanok(v.x, v.z, 2.4) || (!o.userData.monet && Math.pow((v.x - MONET.cx) / (MONET.rx + 0.3), 2) + Math.pow((v.z - MONET.cz) / (MONET.rz + 0.3), 2) < 1) || (!o.userData.monet && Math.abs(v.z - MONET.bz) < MONET.bw + 0.4 && v.x > MONET.bx0 - 0.5 && v.x < MONET.bx1 + 0.5))) { o.setMatrixAt(i, zero); ch = true; cut++; } } if (ch) o.instanceMatrix.needsUpdate = true; }); window.__goghCut = cut; }
+    { const m4 = new T.Matrix4(), zero = new T.Matrix4().makeScale(0, 0, 0), v = new T.Vector3(); let cut = 0; scene.traverse(o => { if (!o.isInstancedMesh) return; o.updateMatrixWorld(); let ch = false; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); v.setFromMatrixPosition(m4).applyMatrix4(o.matrixWorld); if (v.y < 6 && ((!o.userData.ren && (inRen(v.x, v.z, 0.3) || inDeg(v.x, v.z, 0.3) || (v.x > REN.x1 - 1 && v.x < DEGA.x0 + 1 && Math.abs(v.z - (REN.z0 + REN.z1) / 2) < 2.2))) || inGogh(v.x, v.z, 0.35) || inHoku(v.x, v.z, 0.6) || inHanok(v.x, v.z, 2.4) || (!o.userData.monet && Math.pow((v.x - MONET.cx) / (MONET.rx + 0.3), 2) + Math.pow((v.z - MONET.cz) / (MONET.rz + 0.3), 2) < 1) || (!o.userData.monet && Math.abs(v.z - MONET.bz) < MONET.bw + 0.4 && v.x > MONET.bx0 - 0.5 && v.x < MONET.bx1 + 0.5))) { o.setMatrixAt(i, zero); ch = true; cut++; } } if (ch) o.instanceMatrix.needsUpdate = true; }); window.__goghCut = cut; }
     HP.forEach((arr, k) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(arr, 3)); g.setAttribute('ph', new T.Float32BufferAttribute(arr.filter((_, j) => j % 3 === 0).map(() => RS()), 1)); const m = ptsMat(col[k], 2.2), p2 = new T.Points(g, m); p2.frustumCulled = false; p2.visible = false; p2.userData.noShadow = true; scene.add(p2); NG.halos.push({ o: p2, m: m }); });
     /* sky lanterns */
     const N = HI ? 30 : 14, lan = new T.InstancedMesh(new T.BoxGeometry(0.55, 0.75, 0.55), new T.MeshBasicMaterial({ color: 0xffa648 }), N); lan.frustumCulled = false; lan.visible = false; lan.userData.noShadow = true; scene.add(lan);
@@ -7778,8 +7833,8 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
   const EVENT_PLACE = { name: '🎁 이벤트존', note: '내 그림을 걸어보세요 · 별관 서쪽 벽 (@dotori_museum)', x: -4.5, z: GZ1 + 16, h: -Math.PI / 2, pitch: 0.15 };
   /* the map: a drawn plan of the whole place. Land, water and buildings each have one quiet colour and a thin outline; every place is a white pin with its own little picture.
      Names never run over each other: the most important ones are written first and the rest appear as you zoom in; a tap on an unnamed pin names it, a tap on a named one goes there */
-  const MAP_ICON = { '화실': '🎨', '중앙 홀': '🏛', '중앙 로툰다': '🏛', '둥근 홀 (앞)': '⚪', '둥근 홀 (뒤)': '⚪', '대회랑': '🖼', '신진 작가관': '✨', '별관 전시관': '🖼', '서쪽 전시관 1': '🖼', '서쪽 전시관 2': '🖼', '조각 전시관': '🗿', '야외 전시 정원': '🌳', '꽃길 정원': '🌷', '풍차 들판': '🌻', '남쪽 꽃들판': '🌼', '숲속 쉼터': '🌲', '호숫가': '🚣', '바닷가': '🏖', '등대 섬': '🗼', '동굴 갤러리': '💎', '수정 호수': '💧', '눈밭': '⛄', '알프스 마을': '🏡', '산 전망대': '⛰', '고흐의 노란 집': '🏠', '모네의 정원': '🌸', '호쿠사이 파도관': '🌊', '르누아르의 무도회': '💃', '등불 야시장': '🏮', '도토리 궁': '🏯' };
-  const MAP_PRI = ['화실', '중앙 홀', '도토리 궁', '대회랑', '알프스 마을', '등불 야시장', '야외 전시 정원', '바닷가', '꽃길 정원', '호숫가', '고흐의 노란 집', '모네의 정원', '호쿠사이 파도관', '르누아르의 무도회', '등대 섬', '조각 전시관', '풍차 들판', '산 전망대', '동굴 갤러리', '눈밭', '신진 작가관'];
+  const MAP_ICON = { '화실': '🎨', '중앙 홀': '🏛', '중앙 로툰다': '🏛', '둥근 홀 (앞)': '⚪', '둥근 홀 (뒤)': '⚪', '대회랑': '🖼', '신진 작가관': '✨', '별관 전시관': '🖼', '서쪽 전시관 1': '🖼', '서쪽 전시관 2': '🖼', '조각 전시관': '🗿', '야외 전시 정원': '🌳', '꽃길 정원': '🌷', '풍차 들판': '🌻', '남쪽 꽃들판': '🌼', '숲속 쉼터': '🌲', '호숫가': '🚣', '바닷가': '🏖', '등대 섬': '🗼', '동굴 갤러리': '💎', '수정 호수': '💧', '눈밭': '⛄', '알프스 마을': '🏡', '산 전망대': '⛰', '고흐의 노란 집': '🏠', '모네의 정원': '🌸', '호쿠사이 파도관': '🌊', '르누아르의 무도회': '💃', '드가의 발레 무대': '🩰', '등불 야시장': '🏮', '도토리 궁': '🏯' };
+  const MAP_PRI = ['화실', '중앙 홀', '도토리 궁', '대회랑', '알프스 마을', '등불 야시장', '야외 전시 정원', '바닷가', '꽃길 정원', '호숫가', '고흐의 노란 집', '모네의 정원', '호쿠사이 파도관', '르누아르의 무도회', '드가의 발레 무대', '등대 섬', '조각 전시관', '풍차 들판', '산 전망대', '동굴 갤러리', '눈밭', '신진 작가관'];
   function drawPlacesMap() {
     const cv = $('#placesMap'), W = Math.max(240, Math.min(460, ($('#placesList').parentNode.clientWidth || 340) - 40));
     const sq = z => z >= -70 ? z : -70 + (z + 70) * 0.1, xs = PLACES.map(q => q.x), zs = PLACES.map(q => sq(q.z)), x0 = Math.min(Math.min.apply(null, xs), -GG.hw) - 16, x1 = Math.max.apply(null, xs) + 16, z0 = Math.min.apply(null, zs) - 16, z1 = Math.max(Math.max.apply(null, zs), PALC.z1) + 10;
@@ -7801,7 +7856,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     g.strokeStyle = 'rgba(190,160,110,0.9)'; g.lineWidth = Math.max(2, 2.2 * MV.s); g.setLineDash([5, 4]); g.beginPath(); g.moveTo(X(92), ZU(OUT.z0)); g.lineTo(X(92), ZU(PALC.z0 + 40)); g.moveTo(X(RM.hx), ZU(20)); g.lineTo(X(92), ZU(20)); g.stroke(); g.setLineDash([]);   /* the south road and the walk from the museum's east door */
     rr2(-GG.hw, GGZ, GG.hw, GGS, 4, '#dcc7ae', '#8a6a4a'); rr2(-21, GGS, 21, -RM.hz, 8, '#e4d2ba', '#8a6a4a'); rr2(-RM.hx, -RM.hz, RM.hx, RM.hz, 5, '#d9c3a6', '#6a4a30'); rr2(W2X - 15, GZ0 - 2, GX, GZ2, 5, '#e0cdb3', '#8a6a4a');   /* the museum: long gallery, rotunda, central hall, the south wings */
     el(LAKE.x, LAKE.z, LAKE.r, LAKE.r, '#8ec5e2', '#5a9cc0'); el(ISLE.x, ISLE.z, ISLE.r + 3, ISLE.r + 3, '#ecdcae', '#b9a56a'); el(CAVE.x, CAVE.z, CAVE.r + 2, CAVE.r * CAVE.k, '#a99bc4', '#6f5f8f');
-    el(MONET.cx, MONET.cz, MONET.rx, MONET.rz, '#7fb8b0', '#4f8a84'); rr2(GOGH.x0, GOGH.z0, GOGH.x1, GOGH.z1, 3, '#f0c63a', '#a8851c'); rr2(HOKU.x0, HOKU.z0, HOKU.x1, HOKU.z1, 3, '#d2553f', '#8a2f20'); rr2(REN.x0, REN.z0, REN.x1, REN.z1, 4, '#f3c9cf', '#b9707c'); el(HOKU.wx - 5, HOKU.wz + 6, 6, 16, '#2f5f9f', '#1f3f70');
+    el(MONET.cx, MONET.cz, MONET.rx, MONET.rz, '#7fb8b0', '#4f8a84'); rr2(GOGH.x0, GOGH.z0, GOGH.x1, GOGH.z1, 3, '#f0c63a', '#a8851c'); rr2(HOKU.x0, HOKU.z0, HOKU.x1, HOKU.z1, 3, '#d2553f', '#8a2f20'); rr2(REN.x0, REN.z0, REN.x1, REN.z1, 4, '#f3c9cf', '#b9707c'); rr2(DEGA.x0, DEGA.z0, DEGA.x1, DEGA.z1, 4, '#cfe0f0', '#6f8fb0'); el(HOKU.wx - 5, HOKU.wz + 6, 6, 16, '#2f5f9f', '#1f3f70');
     if (MV.s < 2.2) { g.font = '700 ' + Math.round(13 + MV.s * 2) + 'px "Jua", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(70,50,30,0.22)'; [['들  판', 92, 120], ['바  다', 172, 300], ['마  을', 96, -80]].forEach(q => g.fillText(q[0], X(q[1]), ZU(q[2]))); }   /* faint names of the big regions while the view is wide */
     /* pins and names */
     const hit = [], boxes = [], order = PLACES.slice().sort((a, b) => { const ia = MAP_PRI.indexOf(a.name), ib = MAP_PRI.indexOf(b.name); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); }), RING = { ex: '#8a4a47', out: '#3f7a4f', mk: '#3b6fb6' }, pins = [];
@@ -7914,7 +7969,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
   function setClean(on) { document.body.classList.toggle('clean', on); $('#cleanBar').hidden = !on; if (on) { setMenu(false); $('#moreMenu').hidden = true; toast('화면을 끌어 구도를 잡고 「저장」을 눌러 보세요', 3500); } }
   $('#cleanBtn').addEventListener('click', () => { if (started) setClean(true); });
   /* a look round the sights: every few seconds the next place, the camera turning slowly; the buttons step aside as in photo mode, and at the end I am back where I started */
-  const SCN = { on: false, i: -1, t: 0, back: null, list: ['야외 전시 정원', '꽃길 정원', '풍차 들판', '남쪽 꽃들판', '호숫가', '바닷가', '등대 섬', '동굴 갤러리', '수정 호수', '고흐의 노란 집', '모네의 정원', '호쿠사이 파도관', '르누아르의 무도회', '도토리 궁', '등불 야시장', '산 전망대', '알프스 마을', '눈밭'].map(n => PLACES.find(q => q.name === n)).filter(Boolean) };
+  const SCN = { on: false, i: -1, t: 0, back: null, list: ['야외 전시 정원', '꽃길 정원', '풍차 들판', '남쪽 꽃들판', '호숫가', '바닷가', '등대 섬', '동굴 갤러리', '수정 호수', '고흐의 노란 집', '모네의 정원', '호쿠사이 파도관', '르누아르의 무도회', '드가의 발레 무대', '도토리 궁', '등불 야시장', '산 전망대', '알프스 마을', '눈밭'].map(n => PLACES.find(q => q.name === n)).filter(Boolean) };
   function sceneGo(d) { const n = SCN.list.length; SCN.i = ((SCN.i + d) % n + n) % n; const pl = SCN.list[SCN.i]; snapTo(pl); SCN.t = 0; $('#sceneCap').textContent = (SCN.i + 1) + ' / ' + n + ' · ' + pl.name + ' — ' + pl.note; }
   function setScene(on) { if (on === SCN.on || (on && !SCN.list.length)) return; SCN.on = on; document.body.classList.toggle('clean', on); $('#sceneBar').hidden = !on;
     if (on) { setMenu(false); $('#moreMenu').hidden = true; goal = null; DV.lvl = 0; SCN.back = { x: pos.x, z: pos.z, h: heading, pitch: camPitch }; SCN.i = -1; sceneGo(1); } else if (SCN.back) { snapTo(SCN.back); SCN.back = null; } }
@@ -7946,7 +8001,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     g.fillStyle = 'rgba(80,150,200,0.55)'; g.fillRect(X(SEA_X), 0, W, W);
     box(126, HILL.z1, SEA_X, OUT.z0, 'rgba(236,222,176,0.9)');                                    /* the north beach */
     { const rc = (x0, z0, x1, z1, c) => { g.fillStyle = c; g.fillRect(X(x0), Z(z0), X(x1) - X(x0), Z(z1) - Z(z0)); };                                       /* the three houses of the masters */
-      rc(GOGH.x0, GOGH.z0, GOGH.x1, GOGH.z1, '#f2c230'); rc(HANOK.x0, HANOK.z0, HANOK.x1, HANOK.z1, '#4a4f56'); rc(HOKU.x0, HOKU.z0, HOKU.x1, HOKU.z1, '#c8402f'); rc(REN.x0, REN.z0, REN.x1, REN.z1, '#eeb4bd'); rc(MKT.x0, MKT.z0, MKT.x1, MKT.z1, '#4b3550'); rc(PALC.x0, PALC.z0, PALC.x1, PALC.z1, '#d9cfb8'); g.fillStyle = '#24508f'; g.beginPath(); g.ellipse(X(HOKU.wx - 5), Z(HOKU.wz + 6), 6 * k, 16 * k, 0, 0, 6.2832); g.fill();
+      rc(GOGH.x0, GOGH.z0, GOGH.x1, GOGH.z1, '#f2c230'); rc(HANOK.x0, HANOK.z0, HANOK.x1, HANOK.z1, '#4a4f56'); rc(HOKU.x0, HOKU.z0, HOKU.x1, HOKU.z1, '#c8402f'); rc(REN.x0, REN.z0, REN.x1, REN.z1, '#eeb4bd'); rc(DEGA.x0, DEGA.z0, DEGA.x1, DEGA.z1, '#b9d2ea'); rc(MKT.x0, MKT.z0, MKT.x1, MKT.z1, '#4b3550'); rc(PALC.x0, PALC.z0, PALC.x1, PALC.z1, '#d9cfb8'); g.fillStyle = '#24508f'; g.beginPath(); g.ellipse(X(HOKU.wx - 5), Z(HOKU.wz + 6), 6 * k, 16 * k, 0, 0, 6.2832); g.fill();
       g.fillStyle = '#4f8f8f'; g.beginPath(); g.ellipse(X(MONET.cx), Z(MONET.cz), MONET.rx * k, MONET.rz * k, 0, 0, 6.2832); g.fill(); rc(MONET.bx0, MONET.bz - 1.6, MONET.bx1, MONET.bz + 1.6, '#3f8a5a'); }
     g.fillStyle = 'rgba(236,222,176,0.98)'; g.beginPath(); g.arc(X(ISLE.x), Z(ISLE.z), (ISLE.r + 0.8) * k, 0, 6.2832); g.fill(); g.fillStyle = 'rgba(120,180,100,0.95)'; g.beginPath(); g.arc(X(ISLE.x), Z(ISLE.z), (ISLE.r - 4.5) * k, 0, 6.2832); g.fill(); g.fillStyle = '#d8382e'; g.beginPath(); g.arc(X(ISLE.tx), Z(ISLE.tz), 2.2 * k, 0, 6.2832); g.fill();   /* the lighthouse isle */
     g.fillStyle = 'rgba(150,138,118,0.95)'; g.beginPath(); g.ellipse(X(CAVE.x), Z(CAVE.z), CAVE.r * k, CAVE.r * CAVE.k * k, 0, 0, 6.2832); g.fill(); g.fillStyle = 'rgba(70,60,110,0.95)'; g.beginPath(); g.ellipse(X(CAVE.x), Z(CAVE.z), (CAVE.r - 2) * k, (CAVE.r - 2) * CAVE.k * k, 0, 0, 6.2832); g.fill(); g.fillStyle = '#5fe6ff'; g.beginPath(); g.arc(X(CAVE.x), Z(CAVE.z), 2.4 * k, 0, 6.2832); g.fill();   /* the cave hall */
@@ -8002,7 +8057,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
       row.appendChild(left); row.appendChild(bt);
     }
     PLACES.forEach(pl => {
-      const row = document.createElement('div'); row.className = 'roomRow'; const pc = catOf(pl), TH = { sea: ['바닷가', '등대 섬', '동굴 갤러리', '수정 호수', '호숫가'], east: ['도토리 궁', '등불 야시장', '호쿠사이 파도관'], west: ['고흐의 노란 집', '모네의 정원', '르누아르의 무도회'] }; if (TH[placesTab] ? TH[placesTab].indexOf(pl.name) < 0 : (placesTab !== 'all' && placesTab !== 'map' && placesTab !== pc)) row.hidden = true;
+      const row = document.createElement('div'); row.className = 'roomRow'; const pc = catOf(pl), TH = { sea: ['바닷가', '등대 섬', '동굴 갤러리', '수정 호수', '호숫가'], east: ['도토리 궁', '등불 야시장', '호쿠사이 파도관'], west: ['고흐의 노란 집', '모네의 정원', '르누아르의 무도회', '드가의 발레 무대'] }; if (TH[placesTab] ? TH[placesTab].indexOf(pl.name) < 0 : (placesTab !== 'all' && placesTab !== 'map' && placesTab !== pc)) row.hidden = true;
       const left = document.createElement('div'); left.className = 'l';
       const nm = document.createElement('div'); nm.className = 'n'; nm.textContent = pl.name;
       const tg = document.createElement('span'); tg.className = 'catTag ' + pc; tg.textContent = PCAT[pc]; nm.appendChild(tg);
@@ -8242,7 +8297,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     if (window.__goghIn) window.__goghIn(started && inGogh(pos.x, pos.z, 0.2), inGogh(camera.position.x, camera.position.z, 0.6));
     if (window.__caveExt) window.__caveExt(inCave && !inTun); if (window.__caveDark) window.__caveDark(inTun);
     if (inCave && !inTun && window.__caveSt) window.__caveSt(camera.position.x, camera.position.z, pos.x, pos.z);
-    if ((pos.x < 85 && pos.z > 60 && pos.z < 150) || inRen(pos.x, pos.z, 40)) { for (let i = 0; i < slots.length; i++) { const q = slots[i]; if (q.room !== 'monet' && q.room !== 'renoir') continue; q.g.visible = (camera.position.x - q.x) * Math.sin(q.ry) + (camera.position.z - q.z) * Math.cos(q.ry) > -0.4; } }   /* a garden picture seen from behind steps aside, so its back never fills the view */
+    if ((pos.x < 85 && pos.z > 60 && pos.z < 150) || inRen(pos.x, pos.z, 40) || inDeg(pos.x, pos.z, 40)) { for (let i = 0; i < slots.length; i++) { const q = slots[i]; if (q.room !== 'monet' && q.room !== 'renoir' && q.room !== 'degas') continue; q.g.visible = (camera.position.x - q.x) * Math.sin(q.ry) + (camera.position.z - q.z) * Math.cos(q.ry) > -0.4; } }   /* a garden picture seen from behind steps aside, so its back never fills the view */
     if (inTun || caveSeen) { caveSeen = inTun; for (let i = 0; i < slots.length; i++) { const q = slots[i]; if (q.room !== 'cave') continue; q.g.visible = !inTun || (camera.position.x - q.x) * Math.sin(q.ry) + (camera.position.z - q.z) * Math.cos(q.ry) > -0.4; } }   /* in the deep cave a picture seen from behind (the camera is outside the rock) steps aside */
     const uwC = DV.y < -0.6 && pos.x > SEA_X + 1, pe = Math.max(camPitch, uwC ? -0.6 : 0.08), cp = Math.cos(pe);   /* under water the camera may sink below me and look up */      /* below 0.08 the camera stops sinking and starts looking up instead */
     /* no clamping to the walls: walls are one-sided, so from outside they vanish and the view stays wide */

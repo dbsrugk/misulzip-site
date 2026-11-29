@@ -69,7 +69,7 @@ async function start(opts) {
   }
   async function enter(p, nick) {                           /* no entry-code step any more */
     if (nick) await p.fill('#nameInput', nick);
-    await p.click('#startBtn'); await p.waitForTimeout(3500);
+    await p.click('#startBtn', { timeout: 120000 }); await p.waitForTimeout(3500);   /* entering pushes a history entry, and a slow software renderer can take a long while to report it */
   }
   return { browser, pages, errors, client, enter, out: n => path.join(OUT, n), close: () => browser.close() };
 }
