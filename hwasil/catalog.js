@@ -240,6 +240,28 @@ window.MUSEUM_HOUSES = [
     { id: 'dg_frieze', title: '무용수들의 띠 그림', artist: '에드가 드가', year: '1895년경', place: '클리블랜드 미술관 (미국)', w: 200.5, h: 70, img: 'art/dg_frieze.jpg',
       blurb: '네 명이 신발 끈을 묶고 있어요. 사실은 한 사람을 네 방향에서 본 모습일지도 몰라요. 옆으로 아주 긴 그림이에요.' }
   ] },
+  { id: 'seurat', name: '쇠라의 점묘 공원', note: '점으로 그린 강가 공원', pieces: [
+    { id: 'su_grande', title: '그랑드 자트섬의 일요일 오후', artist: '조르주 쇠라', year: '1884~86년', place: '시카고 미술관 (미국)', w: 308.1, h: 207.5, img: 'art/su_grande.jpg',
+      blurb: '일요일 오후, 강가 공원에 나온 사람들이에요. 가까이 가 보세요. 선은 하나도 없고 전부 작은 점이에요! 쇠라는 이 그림 한 장을 2년 동안 그렸어요.' },
+    { id: 'su_study', title: '「그랑드 자트섬」을 위한 마지막 연습 그림', artist: '조르주 쇠라', year: '1884년', place: '메트로폴리탄 미술관 (미국)', w: 104.1, h: 70.5, img: 'art/su_study.jpg',
+      blurb: '큰 그림을 그리기 전에 작게 먼저 그려 본 그림이에요. 사람들의 자리는 벌써 다 정해져 있어요. 큰 그림과 달라진 곳을 찾아보세요.' },
+    { id: 'su_sketch', title: '「그랑드 자트섬」 색 스케치', artist: '조르주 쇠라', year: '1884년', place: '시카고 미술관 (미국)', w: 24.3, h: 15.5, img: 'art/su_sketch.jpg',
+      blurb: '손바닥만 한 나무판에 공원에서 바로 그린 스케치예요. 쇠라는 이런 작은 그림을 서른 장도 넘게 그려서 큰 그림을 준비했어요.' },
+    { id: 'su_parasol', title: '양산을 든 앉은 여인', artist: '조르주 쇠라', year: '1884~85년', place: '시카고 미술관 (미국)', w: 31.5, h: 48, img: 'art/su_parasol.jpg',
+      blurb: '큰 그림 속에 앉아 있는 여인을 검은 크레용으로 연습했어요. 선 없이 어둡고 밝은 것만으로 사람이 보여요.' },
+    { id: 'su_gray', title: '흐린 날의 그랑드 자트섬', artist: '조르주 쇠라', year: '1886~88년경', place: '메트로폴리탄 미술관 (미국)', w: 86.4, h: 70.5, img: 'art/su_gray.jpg',
+      blurb: '같은 섬인데 이번에는 사람이 없고 날이 흐려요. 그림 가장자리의 테두리까지 점으로 찍어서 그렸어요.' },
+    { id: 'su_circus', title: '서커스 맛보기 공연', artist: '조르주 쇠라', year: '1887~88년', place: '메트로폴리탄 미술관 (미국)', w: 149.9, h: 99.7, img: 'art/su_circus.jpg',
+      blurb: '서커스 천막 앞에서 손님을 부르는 악단이에요. 밤의 가스등 불빛을 주황과 파랑 점으로 나타냈어요. 쇠라가 처음으로 그린 밤 그림이에요.' },
+    { id: 'su_forest', title: '퐁토베르의 숲', artist: '조르주 쇠라', year: '1881년', place: '메트로폴리탄 미술관 (미국)', w: 62.5, h: 79.1, img: 'art/su_forest.jpg',
+      blurb: '조용한 숲속이에요. 나뭇잎을 하나하나 그리는 대신 작은 붓 자국을 빽빽하게 채웠어요. 점으로 그리는 방법을 찾아가던 때의 그림이에요.' },
+    { id: 'su_bathers', title: '「아니에르에서 물놀이하는 사람들」 연습 그림', artist: '조르주 쇠라', year: '1883년', place: '시카고 미술관 (미국)', w: 25.1, h: 15.8, img: 'art/su_bathers.jpg',
+      blurb: '더운 날 강가에서 쉬고 물놀이하는 사람들이에요. 강 건너편이 바로 그랑드 자트섬이에요.' },
+    { id: 'su_seine', title: '센 강 풍경', artist: '조르주 쇠라', year: '1882~83년', place: '메트로폴리탄 미술관 (미국)', w: 24.8, h: 15.9, img: 'art/su_seine.jpg',
+      blurb: '강 위에 작은 배가 떠 있어요. 물에 비친 빛을 짧은 가로 붓 자국으로 그렸어요.' },
+    { id: 'su_gardener', title: '정원사', artist: '조르주 쇠라', year: '1882~83년', place: '메트로폴리탄 미술관 (미국)', w: 24.8, h: 15.9, img: 'art/su_gardener.jpg',
+      blurb: '허리를 굽히고 일하는 정원사예요. 햇빛 받은 흰 옷에 파랑과 분홍이 섞여 있어요.' }
+  ] },
   { id: 'hokusai', name: '호쿠사이 파도관', note: '바다에 선 큰 파도를 바라보는 정자', pieces: [
     { id: 'hk_storm', title: '산 아래의 소나기', artist: '가쓰시카 호쿠사이', year: '1830~33년경', place: '시카고 미술관 (미국)', w: 37.6, h: 25.7, img: 'art/hk_storm.jpg',
       blurb: '후지산 꼭대기는 맑은데 산 아래에는 번개가 쳐요. 「붉은 후지」와 짝을 이루는 그림이라 「검은 후지」라고도 불러요.' },
