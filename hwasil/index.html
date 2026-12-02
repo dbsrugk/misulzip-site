@@ -138,6 +138,17 @@ button.chip { pointer-events: auto; cursor: pointer; }
 #rankBox small { display: block; margin-top: 3px; color: #6d655b; font-size: 12px; }
 #timeGauge i { display: none; height: 6px; margin-top: 3px; border-radius: 3px; background: rgba(36, 32, 28, 0.15); overflow: hidden; }
 #timeGauge b { display: block; height: 100%; width: 0; background: #e0a02f; border-radius: 3px; }
+#suggestMine { margin-top: 14px; border-top: 2px dashed rgba(60, 40, 20, 0.25); padding-top: 10px; }
+#suggestMine h3 { margin: 0 0 8px; font-size: 16px; }
+.sugItem { margin-bottom: 10px; }
+.sugQ { background: #fffdf6; border: 2px solid var(--ink); border-radius: 12px 12px 12px 4px; padding: 8px 10px; white-space: pre-wrap; word-break: break-word; }
+.sugQ small, .sugA small { display: block; opacity: 0.6; font-size: 12px; margin-bottom: 2px; }
+.sugA { background: #e9f3dc; border: 2px solid #5f8a4a; border-radius: 12px 12px 4px 12px; padding: 8px 10px; margin: 6px 0 0 22px; white-space: pre-wrap; word-break: break-word; }
+.sugA.new { box-shadow: 0 0 0 3px #f0b84a; }
+.sugWait { margin: 4px 0 0 22px; font-size: 13px; opacity: 0.6; }
+.sugDot::after { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #e0453a; margin-left: 5px; vertical-align: middle; }
+.adReply { display: flex; gap: 6px; margin: 0 0 10px; }
+.adReply textarea { flex: 1; min-height: 54px; font: inherit; font-size: 15px; padding: 6px; border: 2px solid var(--ink); border-radius: 10px; background: #fffdf6; color: var(--ink); }
 #suggestText { width: 100%; box-sizing: border-box; min-height: 120px; padding: 10px; font: inherit; font-size: 17px; color: var(--ink); background: #fffdf6; border: 2px solid var(--ink); border-radius: 12px; resize: vertical; }
 #suggestFoot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
 #suggestCount { color: #6d655b; font-size: 14px; }
@@ -852,10 +863,11 @@ body.padOpen #hud { visibility: hidden; }
 <div id="suggest" hidden>
   <div class="sheet" role="dialog" aria-label="건의함">
     <div class="sheetHead"><h2>📮 건의함</h2><button class="btn" id="suggestClose" type="button">닫기</button></div>
-    <p class="empty">불편한 점이나 바라는 점을 적어 주세요. 운영자만 읽어요.</p>
+    <p class="empty">불편한 점이나 바라는 점을 적어 주세요. 운영자만 읽고, 답변도 보낸 사람에게만 보여요.</p>
     <textarea id="suggestText" maxlength="500" placeholder="여기에 적어 주세요 (500자까지)"></textarea>
     <div id="suggestFoot"><span id="suggestCount">0 / 500</span><button class="btn primary" id="suggestSend" type="button">보내기</button></div>
     <p class="empty" id="suggestMsg" hidden></p>
+    <div id="suggestMine" hidden><h3>내 건의와 답변</h3><div id="suggestMineList"></div></div>
   </div>
 </div>
 <div id="quitAsk" hidden><div class="sheet" role="alertdialog" aria-label="나가기 확인"><h2>도토리 미술관을 나갈까요?</h2><p>뒤로가기를 한 번 더 누르거나 「나가기」를 누르면 종료돼요.</p><div class="quitRow"><button class="btn primary" id="quitStay" type="button">계속 놀기</button><button class="btn" id="quitGo" type="button">나가기</button></div></div></div>
@@ -5445,7 +5457,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     if (!ok) { $('#intro').hidden = false; $('#codeField').hidden = false; codeMsg('코드가 맞지 않아요. 한 번 더 확인해 주세요.'); $('#codeInput').select(); return; }
     const nm = sanitize($('#nameInput').value).slice(0, 10);
     if (nm) { myName = nm; store('hw-name', nm); myPlate.set(myName); }
-    started = true; backTrap(); $('#intro').hidden = true; store('hw-in', '1'); music.unlock(); setTimeout(() => music.hint(), 1600);
+    started = true; backTrap(); setTimeout(() => { try { checkSugReply(); } catch (e) {} }, 9000); $('#intro').hidden = true; store('hw-in', '1'); music.unlock(); setTimeout(() => music.hint(), 1600);
     setTimeout(() => { if (!store('hw-fame')) { store('hw-fame', '1'); toast('🏆 아래 「더보기」의 「명예의 전당」에서 인기 작품을 보고 바로 찾아갈 수 있어요', 6000); } }, 5000);   /* remembered: a reload goes straight back in */
     pushPresence(true);
     sendPing(); setInterval(() => { if (!document.hidden) sendPing(); }, 240000);   /* visit log for the daily report */
@@ -6386,18 +6398,43 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
       const b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = q.done ? '되돌리기' : '처리됨';
       b.addEventListener('click', async () => { try { await window.hwasil.admin.suggestionDone(q.id, !q.done); loadSuggestions(); } catch (e) { toast('처리하지 못했어요.', 2500); } });
       row.append(t, b); box.appendChild(row);
+      /* an answer goes back to the sender only; notes sent before answers existed carry no sender and cannot be answered */
+      const rp = document.createElement('div'); rp.className = 'adReply';
+      if (q.can === false) { const n = document.createElement('span'); n.className = 'empty'; n.textContent = '↳ 답변 기능이 생기기 전에 온 건의라 답장을 보낼 수 없어요.'; rp.appendChild(n); }
+      else if (q.can) { const ta = document.createElement('textarea'); ta.maxLength = 500; ta.placeholder = '이 친구에게만 보이는 답변 (500자까지)'; ta.value = q.reply || '';
+        const sb2 = document.createElement('button'); sb2.className = 'btn primary'; sb2.type = 'button'; sb2.textContent = q.reply ? (q.seen ? '답변 고치기 (읽음)' : '답변 고치기') : '답변 보내기';
+        sb2.addEventListener('click', async () => { sb2.disabled = true; try { await window.hwasil.admin.suggestionReply(q.id, ta.value); toast(ta.value.trim() ? '답변을 보냈어요.' : '답변을 지웠어요.', 2500); loadSuggestions(); } catch (e) { sb2.disabled = false; toast('답변을 보내지 못했어요.', 2500); } });
+        rp.append(ta, sb2); }
+      if (rp.firstChild) box.appendChild(rp);
     });
   }
   $('#adSug').addEventListener('click', loadSuggestions);
   /* the suggestion box: a note goes to the owner's database; visitors cannot read anyone's note */
-  function openSuggest() { $('#places').hidden = true; $('#suggestMsg').hidden = true; $('#suggest').hidden = false; setTimeout(() => $('#suggestText').focus(), 50); }
+  /* my own notes with the owner's answers under them; nobody else can read these */
+  async function loadMySuggestions(mark) {
+    let list = null; try { list = await window.hwasil.mySuggestions(); } catch (e) {}
+    const wrap = $('#suggestMine'), box = $('#suggestMineList'); if (!list || !list.length) { wrap.hidden = true; return list; }
+    wrap.hidden = false; box.textContent = '';
+    const day = d => { try { return new Date(d).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' }); } catch (e) { return ''; } };
+    list.forEach(q => { const it = document.createElement('div'); it.className = 'sugItem';
+      const a = document.createElement('div'); a.className = 'sugQ'; const s1 = document.createElement('small'); s1.textContent = '내가 보낸 건의 · ' + day(q.at); a.append(s1, document.createTextNode(q.body)); it.appendChild(a);
+      if (q.reply) { const r = document.createElement('div'); r.className = 'sugA' + (q.seen ? '' : ' new'); const s2 = document.createElement('small'); s2.textContent = '도토리지기의 답변 · ' + day(q.reply_at) + (q.seen ? '' : ' · 새 답변'); r.append(s2, document.createTextNode(q.reply)); it.appendChild(r); }
+      else { const w = document.createElement('div'); w.className = 'sugWait'; w.textContent = '답변을 기다리는 중이에요'; it.appendChild(w); }
+      box.appendChild(it); });
+    if (mark && list.some(q => q.reply && !q.seen)) { window.hwasil.suggestionsSeen(); sugBadge(false); }
+    return list; }
+  function sugBadge(on) { ['#moreSug', '#settingsSug', '#suggestOpen'].forEach(k => { const e = document.querySelector(k); if (e) e.classList.toggle('sugDot', !!on); }); }
+  /* once after coming in: if an answer is waiting, say so */
+  async function checkSugReply() { let list = null; try { list = await window.hwasil.mySuggestions(); } catch (e) {} if (list && list.some(q => q.reply && !q.seen)) { sugBadge(true); toast('📮 보낸 건의에 답변이 왔어요! 「더보기 → 건의함」에서 볼 수 있어요', 6000); } }
+  window.__sugCheck = checkSugReply;
+  function openSuggest() { $('#places').hidden = true; $('#suggestMsg').hidden = true; $('#suggest').hidden = false; loadMySuggestions(true); if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => $('#suggestText').focus(), 50); }
   $('#suggestOpen').addEventListener('click', openSuggest);
   $('#suggestClose').addEventListener('click', () => { $('#suggest').hidden = true; });
   $('#suggestText').addEventListener('input', () => { $('#suggestCount').textContent = $('#suggestText').value.length + ' / 500'; });
   $('#suggestSend').addEventListener('click', async () => {
     const tx = $('#suggestText').value.trim(), m = $('#suggestMsg'); if (!tx) { m.hidden = false; m.className = 'empty bad'; m.textContent = '내용을 적어 주세요.'; return; }
     $('#suggestSend').disabled = true; m.hidden = false; m.className = 'empty'; m.textContent = '보내는 중…';
-    try { await window.hwasil.suggest(myName, tx); $('#suggestText').value = ''; $('#suggestCount').textContent = '0 / 500'; m.textContent = '고마워요! 건의가 전달됐어요.'; toast('건의가 전달됐어요. 고마워요 💌', 3000); setTimeout(() => { $('#suggest').hidden = true; }, 1200); }
+    try { await window.hwasil.suggest(myName, tx); $('#suggestText').value = ''; $('#suggestCount').textContent = '0 / 500'; m.textContent = '고마워요! 건의가 전달됐어요. 답변이 오면 여기서 볼 수 있어요.'; toast('건의가 전달됐어요. 고마워요 💌', 3000); loadMySuggestions(false); }
     catch (e) { m.className = 'empty bad'; m.textContent = e && e.code === 'quota_exceeded' ? '지금 건의가 많아요. 잠시 뒤에 다시 보내 주세요.' : '보내지 못했어요. 잠시 뒤에 다시 해 주세요.'; }
     $('#suggestSend').disabled = false;
   });

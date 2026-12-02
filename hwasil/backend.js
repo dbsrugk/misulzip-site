@@ -47,7 +47,7 @@
   window.addEventListener('error', function (e) { diag('jserr=' + (e && e.message)); });
 
   /* ---------- entry code ---------- */
-  var rxOff = false, voteOff = false, collabOff = false;
+  var rxOff = false, voteOff = false, sugOld = false, collabOff = false;
   function missing(e) { return !!e && /Could not find the function|PGRST202|does not exist/i.test(e.message || ''); }
   function collab(fn, args) {
     if (!sb || !code || collabOff) { var e0 = new Error('off'); e0.code = 'off'; return Promise.reject(e0); }
@@ -120,6 +120,7 @@
       removedGet: function (rid) { return rpc('hwasil_admin_removed_get', { code: code, pw: store('hw-admin') || '', rid: rid }); },
       unban: function (rid) { return rpc('hwasil_admin_unban', { code: code, pw: store('hw-admin') || '', rid: rid }); },
       suggestions: function () { return rpc('hwasil_admin_suggestions', { code: code, pw: store('hw-admin') || '' }).then(function (r) { return r || []; }); },
+      suggestionReply: function (sid, reply) { return rpc('hwasil_admin_suggestion_reply', { code: code, pw: store('hw-admin') || '', sid: sid, reply: String(reply || '') }); },
       suggestionDone: function (sid, flag) { return rpc('hwasil_admin_suggestion_done', { code: code, pw: store('hw-admin') || '', sid: sid, flag: !!flag }); }
     },
     /* a "I'm here" mark for the daily report (who came, how often); failures are ignored */
@@ -141,7 +142,13 @@
     playAdd: function (secs, nm) { if (!sb || !code) return Promise.reject(new Error('offline')); return rpc('hwasil_play_add', { code: code, token: token, nm: String(nm || ''), secs: Math.floor(secs) }); },
     playTop: function () { if (!sb || !code) return Promise.resolve(null); return rpc('hwasil_play_top', { code: code, token: token }).then(function (r) { return r || []; }); },
     /* the suggestion box: a short note that only the admin can read */
-    suggest: function (nm, body) { if (!sb || !code) return Promise.reject(new Error('offline')); return rpc('hwasil_suggest', { code: code, nm: String(nm || ''), body: String(body || '') }).then(function () {}); },
+    suggest: function (nm, body) { if (!sb || !code) return Promise.reject(new Error('offline'));
+      var a = { code: code, nm: String(nm || ''), body: String(body || '') };
+      if (sugOld) return rpc('hwasil_suggest', a).then(function () {});
+      return rpc('hwasil_suggest', { code: a.code, nm: a.nm, body: a.body, token: token }).then(function () {}, function (e) { if (!missing(e)) throw e; sugOld = true; return rpc('hwasil_suggest', a).then(function () {}); }); },
+    /* answers to my own notes (sql 013): only this device's key can read them; null until the database has the feature */
+    mySuggestions: function () { if (!sb || !code || sugOld) return Promise.resolve(null); return rpc('hwasil_my_suggestions', { code: code, token: token }).then(function (r) { return r || []; }, function (e) { if (missing(e)) sugOld = true; return null; }); },
+    suggestionsSeen: function () { if (!sb || !code || sugOld) return Promise.resolve(); return rpc('hwasil_suggestions_seen', { code: code, token: token }).then(function () {}, function () {}); },
     inviteLink: function () { return code ? location.origin + location.pathname + '#c=' + encodeURIComponent(code) : ''; }
   };
 
