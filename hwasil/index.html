@@ -5464,7 +5464,9 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     if (!ok) { $('#intro').hidden = false; $('#codeField').hidden = false; codeMsg('코드가 맞지 않아요. 한 번 더 확인해 주세요.'); $('#codeInput').select(); return; }
     const nm = sanitize($('#nameInput').value).slice(0, 10);
     if (nm) { myName = nm; store('hw-name', nm); myPlate.set(myName); }
-    started = true; backTrap(); setTimeout(() => { try { checkSugReply(); } catch (e) {} }, 9000); $('#intro').hidden = true; store('hw-in', '1'); music.unlock(); setTimeout(() => music.hint(), 1600);
+    started = true; backTrap(); setTimeout(() => { try { checkSugReply(); } catch (e) {} }, 9000);
+    /* a link ending in #건의 (the one in the owner's new-note mail) opens the admin's note list straight away; without the admin password it stops at the password box */
+    if (/^#(건의|sug)$/.test(decodeURIComponent(location.hash || ''))) setTimeout(() => { try { $('#gearBtn').click(); const b = $('#adBox'); b.open = true; b.scrollIntoView({ block: 'center' }); const g = $('#adSug'); if (!g.hidden) g.click(); else $('#adPw').focus(); } catch (e) {} }, 1500); $('#intro').hidden = true; store('hw-in', '1'); music.unlock(); setTimeout(() => music.hint(), 1600);
     setTimeout(() => { if (!store('hw-fame')) { store('hw-fame', '1'); toast('🏆 아래 「더보기」의 「명예의 전당」에서 인기 작품을 보고 바로 찾아갈 수 있어요', 6000); } }, 5000);   /* remembered: a reload goes straight back in */
     pushPresence(true);
     sendPing(); setInterval(() => { if (!document.hidden) sendPing(); }, 240000);   /* visit log for the daily report */
