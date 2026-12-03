@@ -2506,8 +2506,9 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
       arrive: i => { if (!tour.on) return; const s0 = tour.stops[i]; if (s0 && s0.sl) { enterInspect(s0.sl); tour.wait = performance.now() + 6500; } else tourNext(); },
       active: () => tour.on
     };
-    tourBtn.addEventListener('click', () => { if (tour.on) { tour.on = false; goal = null; exitInspect(); return; } tour.on = true; tour.i = -1; tourNext(); });
+    tourBtn.addEventListener('click', () => { if (window.__vt && window.__vt.busy()) { window.__vt.click(); return; } if (tour.on) { tour.on = false; goal = null; exitInspect(); return; } tour.on = true; tour.i = -1; tourNext(); });
     anim.push(() => {
+      if (window.__vt && window.__vt.busy()) return;                       /* the painters' venues run their own walk on the same button */
       const here = areaShown === '조각 전시관';
       tourBtn.hidden = !(started && here && !pad.open && !watch.open && mySeat < 0) && !tour.on;
       tourBtn.textContent = tour.on ? '⏹ 코스 그만 보기' : '🚶 15점 코스 걷기';
@@ -3210,13 +3211,13 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     for (let z = z0; z <= z1; z += 2.2) colliders.push({ x: x0 + RV - 1.7, z: z, r: 1.4 });
     /* the long blue shadows of the painting's foreground, one under each tree */
     const shT = dots('#5f8f5a', ['#3f6f6a', '#4a7fa0', '#6f9a4a', '#35607a'], 2200, [1, 1]), crT = dots('#5f9a4a', ['#8fc05a', '#3f7a44', '#c9d85a', '#2f6a5a', '#e0b84a', '#4a8ab0'], 2400, [2, 1]), trunk = L(0x6a4a3a);
-    [[44.5, z0 + 7], [52.5, z0 + 3.5], [42.5, z0 + 19], [49, z0 + 37.5], [43, z0 + 33], [45, z0 + 47.5]].forEach((q, i) => { const s2 = 1 + (i % 3) * 0.14; at(new T.Mesh(cyl(0.22, 0.32, 3.6 * s2, 8), trunk), q[0], 1.8 * s2, q[1]); const cm = new T.MeshLambertMaterial({ map: crT });
+    [[44.5, z0 + 7], [52.5, z0 + 3.5], [42.5, z0 + 19], [49, z0 + 37.5], [42.5, z0 + 41.5], [45, z0 + 47.5]].forEach((q, i) => { const s2 = 1 + (i % 3) * 0.14; at(new T.Mesh(cyl(0.22, 0.32, 3.6 * s2, 8), trunk), q[0], 1.8 * s2, q[1]); const cm = new T.MeshLambertMaterial({ map: crT });
       [[0, 5.0, 0, 2.6], [1.2, 4.3, 0.6, 1.7], [-1.1, 4.5, -0.5, 1.8]].forEach(o => { const c = new T.Mesh(new T.SphereGeometry(o[3] * s2, 14, 10), cm); c.scale.y = 0.85; at(c, q[0] + o[0] * s2, o[1] * s2, q[1] + o[2] * s2); });
       const sh = new T.Mesh(new T.CircleGeometry(3.4 * s2, 20), new T.MeshLambertMaterial({ map: shT, transparent: true, opacity: 0.8, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 })); sh.rotation.x = -Math.PI / 2; sh.scale.set(1.5, 0.8, 1); sh.position.set(q[0] + 1.6, 0.07, q[1] + 0.8); sh.userData.noShadow = true; scene.add(sh); colliders.push({ x: q[0], z: q[1], r: 0.6 }); });
     /* the pictures: the great one in the middle of the lawn, facing the way in; seven down the east side; two at the south end */
     const stand = (c, x, z, ry) => { const sl = hangCat(c, 'seurat', x, z, ry, null, 0, 0, 0xffe6c0, 3.8), Dw = sl.D, hx = Math.cos(ry), hz = -Math.sin(ry), bx2 = -Math.sin(ry) * 0.25, bz2 = -Math.cos(ry) * 0.25; [-1, 1].forEach(sd => { at(new T.Mesh(cyl(0.11, 0.14, Dw > 6 ? 7.4 : 3.6, 6), white), x + hx * sd * (Dw * 0.42) + bx2, Dw > 6 ? 3.7 : 1.8, z + hz * sd * (Dw * 0.42) + bz2); colliders.push({ x: x + hx * sd * (Dw * 0.42), z: z + hz * sd * (Dw * 0.42), r: 0.4 }); }); for (let k = -1; k <= 1; k++) colliders.push({ x: x + hx * k * Dw * 0.22, z: z + hz * k * Dw * 0.22, r: 0.5 }); return sl; };
     const GZ = cz + 2.8, ez = i => z0 + 5 + 6.8 * i;
-    stand(by('grande'), x0 + 13.5, GZ, Math.PI / 2);
+    stand(by('grande'), x0 + 9, GZ, Math.PI / 2);   /* well back towards the water, so that there is room to stand in front of it and see all of it */
     ['forest', 'gardener', 'gray', 'sketch', 'parasol', 'study', 'circus'].forEach((k, i) => stand(by(k), x1 - 1.2, ez(i), -Math.PI / 2));
     stand(by('bathers'), x0 + 8.5, z1 - 1.2, Math.PI); stand(by('seine'), x0 + 14.5, z1 - 1.2, Math.PI);
     /* the Sunday people: a lady with a bustle and a parasol and a gentleman in a top hat, with their monkey; a lady fishing; a girl in white; a black dog; all looking at the river */
@@ -3226,7 +3227,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     const FG = [];
     { const a = lady(0x5a4a78, 0x2b2630, 0x3a3048); a.position.set(x0 + 16.5, 0.05, z0 + 13.5); a.rotation.y = Math.PI; scene.add(a); const b = gent(); b.position.set(x0 + 16.5, 0.05, z0 + 12.2); b.rotation.y = Math.PI; scene.add(b); colliders.push({ x: x0 + 16.5, z: z0 + 12.9, r: 1.5 });
       const mk = new T.Group(); mk.position.set(x0 + 15.2, 0.05, z0 + 14.9); scene.add(mk); const br = L(0x8a5a3a); put(mk, new T.Mesh(new T.SphereGeometry(0.22, 8, 6), br), 0, 0.3, 0).scale.set(1.5, 1, 1); put(mk, new T.Mesh(new T.SphereGeometry(0.15, 8, 6), br), -0.32, 0.5, 0); const tl = put(mk, new T.Mesh(new T.TorusGeometry(0.22, 0.03, 5, 10, 4.2), br), 0.4, 0.5, 0); FG.push({ g: mk, k: 'hop', y: 0.05, ph: 0 });
-      const f = lady(0xd98a5a, 0xe7c85a, 0); f.position.set(x0 + 7.2, 0.05, z0 + 24); f.rotation.y = Math.PI; scene.add(f); const rod = new T.Mesh(cyl(0.02, 0.03, 3.4, 5), L(0x7a5a3a)); rod.position.set(x0 + 5.9, 2.6, z0 + 24.3); rod.rotation.z = 1.0; scene.add(rod); colliders.push({ x: x0 + 7.2, z: z0 + 24, r: 1.1 });
+      const f = lady(0xd98a5a, 0xe7c85a, 0); f.position.set(x0 + 7.2, 0.05, z0 + 21); f.rotation.y = Math.PI; scene.add(f); const rod = new T.Mesh(cyl(0.02, 0.03, 3.4, 5), L(0x7a5a3a)); rod.position.set(x0 + 5.9, 2.6, z0 + 21.3); rod.rotation.z = 1.0; scene.add(rod); colliders.push({ x: x0 + 7.2, z: z0 + 21, r: 1.1 });
       const gl = new T.Group(); gl.position.set(x0 + 11, 0.05, z0 + 42); scene.add(gl); put(gl, new T.Mesh(new T.ConeGeometry(0.5, 1.2, 10), white), 0, 0.6, 0); put(gl, new T.Mesh(new T.SphereGeometry(0.24, 10, 8), skin), 0, 1.4, 0); put(gl, new T.Mesh(cyl(0.3, 0.34, 0.12, 10), white), 0, 1.62, 0); colliders.push({ x: x0 + 11, z: z0 + 42, r: 0.7 }); FG.push({ g: gl, k: 'hop', y: 0.05, ph: 1.3 });
       const dg = new T.Group(); dg.position.set(x0 + 10.5, 0.05, z0 + 9); dg.rotation.y = 0.4; scene.add(dg); put(dg, new T.Mesh(bx(1.1, 0.42, 0.36), dark), 0, 0.6, 0); put(dg, new T.Mesh(bx(0.4, 0.34, 0.3), dark), -0.7, 0.72, 0); [[-0.4, 0.13], [-0.4, -0.13], [0.4, 0.13], [0.4, -0.13]].forEach(o => put(dg, new T.Mesh(bx(0.1, 0.42, 0.1), dark), o[0], 0.2, o[1])); const tg = put(dg, new T.Mesh(cyl(0.03, 0.05, 0.5, 5), dark), 0.6, 0.95, 0); tg.rotation.z = -0.6; colliders.push({ x: x0 + 10.5, z: z0 + 9, r: 0.7, low: true }); FG.push({ g: tg, k: 'wag', ph: 0 }); }
     /* two little sailing boats and their dotted sails out on the water */
@@ -7475,6 +7476,30 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
           atmHooks.push(A => { wm.opacity = 0.22 + 0.33 * indoorK + 0.2 * A.night; }); window.__wash = n; } }
       const eR = [], fR = []; { const rz = (REN.z0 + REN.z1) / 2; [[67, -4.5], [67, 4.5], [62.5, -5.5], [62.5, 5.5], [58, -5.5], [58, 5.5]].forEach(q => eR.push([q[0], rz + q[1]])); [-6.5, 6.5, -10.5, 10.5].forEach(d => fR.push([REN.x0 + 2, rz + d])); }   /* easels at the east end of the floor, looking across it to the bandstand; the visitors' frames either side of the bandstand */
       const eD = [], fD = []; { const dz = (DEGA.z0 + DEGA.z1) / 2; [[115, -3.2], [113, 2.5], [119, 4.5], [119, -7.5], [124, -3], [113, 8]].forEach(q => eD.push([q[0], dz + q[1]])); [-6.6, 6.6, -10.4, 10.4].forEach(d => fD.push([DEGA.x0 + 1.2, dz + d])); }   /* easels on the practice floor, looking east to the stage; the visitors' frames either side of the way in */
+      /* a guided walk through each of the three open-air venues: the avatar goes from picture to picture, stops in front of each, the camera looks at it and a line about it shows; moving by hand ends it */
+      { const V = { '르누아르의 무도회': { room: 'renoir', c: [(REN.x0 + REN.x1) / 2, (REN.z0 + REN.z1) / 2], a0: 0 }, '드가의 발레 무대': { room: 'degas', c: [(DEGA.x0 + DEGA.x1) / 2, (DEGA.z0 + DEGA.z1) / 2], a0: Math.PI }, '쇠라의 점묘 공원': { room: 'seurat', c: [(SEUR.x0 + SEUR.x1) / 2, (SEUR.z0 + SEUR.z1) / 2], a0: 0 } };
+        Object.keys(V).forEach(nm => { const v = V[nm], L2 = slots.filter(q => q.room === v.room && q.cat);
+          v.stops = L2.map(sl => { const fx = Math.sin(sl.ry), fz = Math.cos(sl.ry), k = sl.D > 6 ? 5.2 : Math.min(5.4, Math.max(3.4, sl.D * 0.7 + 1.2)), a = Math.atan2(sl.z - v.c[1], sl.x - v.c[0]) - v.a0; return { sl: sl, x: sl.x + fx * k, z: sl.z + fz * k, yaw: Math.atan2(-fx, -fz), big: sl.D > 6, a: ((a % 6.2832) + 6.2832) % 6.2832 }; })
+            .sort((p, q) => (q.big - p.big) || (p.a - q.a)); });                      /* the great picture first, then once round the edge from the way in */
+        const tb = document.getElementById('tourBtn'), vt = { on: false, v: null, i: -1, wait: 0, sx: 0, sz: 0 };
+        const shut = () => { if (vt.card) { vt.card = 0; if (!$('#art').hidden) $('#artClose').click(); } };
+        const stop = msg => { shut(); vt.on = false; vt.wait = 0; if (goal && goal.vt !== undefined) goal = null; if (vt.sv) { camWant = vt.sv.want; camPitch = vt.sv.pitch; vt.sv = null; } if (msg) toast(msg, 4000); };
+        const next = () => { shut(); vt.i++; vt.wait = 0; if (vt.i >= vt.v.stops.length) { stop('코스를 다 돌았어요 🎉'); return; } const s0 = vt.v.stops[vt.i]; goal = { x: s0.x, z: s0.z, vt: vt.i, stuck: 0 }; };
+        window.__vt = { busy: () => vt.on || !!V[areaShown], active: () => vt.on, i: () => vt.i, n: () => (vt.v ? vt.v.stops.length : 0), waiting: () => !!vt.wait,
+          click: () => { if (vt.on) { stop(''); return; } const v = V[areaShown]; if (!v || !v.stops.length) return; vt.on = true; vt.v = v; vt.i = -1; vt.sv = { want: camWant, pitch: camPitch }; next(); },
+          arrive: i => { if (!vt.on || i !== vt.i) return; const s0 = vt.v.stops[i]; if (Math.hypot(pos.x - s0.x, pos.z - s0.z) > 1.5) { pos.x = s0.x; pos.z = s0.z; }   /* something stood in the way: step straight to the spot */
+            heading = s0.yaw; camWant = s0.big ? 8 : Math.min(11, Math.max(8.5, s0.sl.D * 1.2 + 4)); camAim = { yaw: s0.yaw + Math.PI, pitch: 0.17, t: 2.2 }; vt.sx = pos.x; vt.sz = pos.z; vt.wait = performance.now() + 11500; vt.card = 0;
+            toast((i + 1) + ' / ' + vt.v.stops.length + ' · ' + s0.sl.cat.title, 2600);
+            /* a moment to look at it on its stand, then the picture itself opens large with its story: trees, posts and lamps stand all round these venues, and the card is the one view nothing can get in front of */
+            setTimeout(() => { if (vt.on && vt.i === i && vt.wait) { showDocent(s0.sl); vt.card = 1; } }, 1700); } };
+        $('#art').addEventListener('pointerdown', () => { if (vt.on && vt.wait) vt.wait = Math.max(vt.wait, performance.now() + 9000); });   /* looking closely or zooming: do not hurry them on */
+        window.__vt.counts = Object.keys(V).map(k => V[k].stops.length);
+        anim.push(() => { if (!window.__vt.busy()) return;
+          tb.hidden = !(started && !pad.open && !watch.open && mySeat < 0) && !vt.on; tb.textContent = vt.on ? '⏹ 코스 그만 보기' : '🚶 ' + V[areaShown].stops.length + '점 코스 걷기';
+          if (!vt.on) return;
+          if (vt.wait && vt.card && window.speechSynthesis && window.speechSynthesis.speaking) vt.wait = Math.max(vt.wait, performance.now() + 2500);   /* the docent is still talking */
+          if (vt.wait) { if (Math.hypot(pos.x - vt.sx, pos.z - vt.sz) > 0.6 || pad.open || mySeat >= 0) stop(''); else if (performance.now() > vt.wait || (vt.card && $('#art').hidden)) { vt.card = 0; next(); } }   /* closing the card by hand moves on at once */
+          else if (!goal || goal.vt !== vt.i) stop(''); }); }
       const eS = [], fS = []; [[51, 18.5], [51, 23.5], [51, 43], [48, 5.5], [46, 36.5], [51, 33.5], [46.5, 10], [47, 23]].forEach(q => eS.push([q[0], SEUR.z0 + q[1]])); [6.6, 10.8, 15, 19.2].forEach(d => fS.push([SEUR.x0 + d, SEUR.z0 + 1.1]));   /* easels on the lawn, looking west to the river; the visitors' frames across the north end */
       window.__kits = { seurat: kit('쇠라 따라 그리기', 'seuratv', eS, 0, fS, 0), degas: kit('드가 따라 그리기', 'degasv', eD, Math.PI, fD, Math.PI / 2), renoir: kit('르누아르 따라 그리기', 'renoirv', eR, 0, fR, Math.PI / 2), gogh: kit('고흐 따라 그리기', 'goghv', eG, 0, fG, 0), monet: kit('모네 따라 그리기', 'monetv', eM, 0, fM, 0), hoku: kit('호쿠사이 따라 그리기', 'hokuv', eH, Math.PI, fH, -Math.PI / 2), wings: nW }; }
     { const m4 = new T.Matrix4(), zero = new T.Matrix4().makeScale(0, 0, 0); let cut = 0; FORM.forEach(fm => { if (!fm.isInstancedMesh) return; let ch = false; for (let i = 0; i < fm.count; i++) { fm.getMatrixAt(i, m4); const e = m4.elements; if (inGal(e[12], e[14])) { fm.setMatrixAt(i, zero); ch = true; cut++; } } if (ch) fm.instanceMatrix.needsUpdate = true; }); window.__galCut = cut; }
@@ -8313,6 +8338,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
       if (!tg.way && gd < (g0.place ? 0.7 : 0.5)) {
         goal = null; walkAmp = lerp(walkAmp, 0, 0.5);
         if (g0.place) arrivePlace(g0.place);
+        else if (g0.vt !== undefined) window.__vt.arrive(g0.vt);
         else if (g0.tour !== undefined) window.__sculptTour.arrive(g0.tour);
         else if (g0.seat !== undefined) sitBench(g0.seat);
         else if (occupied(g0.idx)) openWatch(g0.idx); else sit(g0.idx);
@@ -8322,7 +8348,8 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
         heading += angDiff(heading, Math.atan2(gx, gz)) * Math.min(1, dt * 12);
         walkAmp = lerp(walkAmp, 1, Math.min(1, dt * 10)); walkPhase += dt * (6 + sp * 0.9);
         g0.stuck = Math.hypot(pos.x - ox, pos.z - oz) < sp * dt * 0.3 ? g0.stuck + dt : 0;
-        if (g0.stuck > 0.8 && g0.tour !== undefined) { goal = null; window.__sculptTour.arrive(g0.tour); }
+        if (g0.stuck > 0.8 && g0.vt !== undefined) { goal = null; window.__vt.arrive(g0.vt); }
+        else if (g0.stuck > 0.8 && g0.tour !== undefined) { goal = null; window.__sculptTour.arrive(g0.tour); }
         else if (g0.stuck > 0.8 && g0.place) { goal = null; snapTo(g0.place); toast(g0.place.name + '에 왔어요', 3000); }       /* blocked on the way: take the shortcut */
         else if (g0.stuck > 0.8) {
           const near = Math.hypot(g0.x - pos.x, g0.z - pos.z) < 4;
