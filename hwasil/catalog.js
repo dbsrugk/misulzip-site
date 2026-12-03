@@ -67,7 +67,7 @@ window.MUSEUM_CATALOG = [
     blurb: '비가 막 갠 뒤 인왕산의 바위가 젖어 반짝이는 모습을 진하고 힘찬 먹으로 그렸어요. 실제 풍경을 보고 그리는 \'진경산수화\'를 대표하는 작품이에요.' },
   { id: 'mongyu', title: '몽유도원도', artist: '안견', year: '1447년', place: '덴리대학 중앙도서관 (일본)', w: 106, h: 38.6, size: 'm', img: 'art/mongyu.jpg',
     blurb: '안평대군이 꿈에서 본 복숭아꽃 마을을 안견이 사흘 만에 그렸다고 전해져요. 지금은 일본에 있어서 우리나라에서는 자주 보기 어려운 그림이에요.' },
-  { id: 'miin', title: '미인도', artist: '신윤복', year: '18세기 말~19세기 초', place: '간송미술관', w: 45.6, h: 114, size: 'm',
+  { id: 'miin', title: '미인도', artist: '신윤복', year: '18세기 말~19세기 초', place: '간송미술관', w: 45.6, h: 114, size: 'm', img: 'art/miin.jpg',
     blurb: '조선 시대 여인의 맵시를 섬세한 선과 고운 색으로 그린 그림이에요. 저고리의 곡선과 머리 모양이 생생해서 많은 사랑을 받아요.' },
   /* 르네상스의 시작 */
   { id: 'giotto', title: '애도(그리스도의 죽음을 슬퍼함)', artist: '조토 디 본도네', year: '1305년경', place: '스크로베니 예배당 (이탈리아)', w: 185, h: 200, size: 'm', img: 'art/giotto.jpg',
