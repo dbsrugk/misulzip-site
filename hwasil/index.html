@@ -2207,12 +2207,12 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     put(g, new T.Mesh(bx(2.9, 0.12, 0.55), wood), 0, 1.4, 0.4);
     const cvs = document.createElement('canvas'); cvs.width = 320; cvs.height = 240;
     const tex = new T.CanvasTexture(cvs); tex.minFilter = T.LinearFilter; tex.generateMipmaps = false;
-    put(g, new T.Mesh(new T.PlaneGeometry(2.5, 1.875), new T.MeshBasicMaterial({ map: tex })), 0, 2.6, 0.2);
+    const cmat = new T.MeshBasicMaterial({ map: tex }); put(g, new T.Mesh(new T.PlaneGeometry(2.5, 1.875), cmat), 0, 2.6, 0.2);
     const hit = put(g, new T.Mesh(bx(3.8, 4.4, 2.6), hitMat), 0, 2.1, 0); hit.userData.easel = i; hitList.push(hit);
     const sit = { x: px + 2.7 * ox, z: pz + 2.7 * oz };
     const ring = new T.Mesh(new T.RingGeometry(0.75, 0.95, 28), B(0xf3c431, { transparent: true, opacity: 0.55, side: T.DoubleSide }));
     ring.rotation.x = -Math.PI / 2; ring.position.set(sit.x, 0.05, sit.z); scene.add(ring);
-    const e = { idx: i, pos: { x: px, z: pz }, sit: sit, heading: Math.atan2(-ox, -oz), cvs: cvs, tex: tex, ring: ring, grp: g };
+    const e = { idx: i, pos: { x: px, z: pz }, sit: sit, heading: Math.atan2(-ox, -oz), cvs: cvs, tex: tex, mat: cmat, ring: ring, grp: g };
     easels.push(e);
     colliders.push({ x: e.pos.x, z: e.pos.z, r: 1.6 });
   }
@@ -7503,6 +7503,15 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
           if (vt.wait && vt.card && window.speechSynthesis && window.speechSynthesis.speaking) vt.wait = Math.max(vt.wait, performance.now() + 2500);   /* the docent is still talking */
           if (vt.wait) { if (Math.hypot(pos.x - vt.sx, pos.z - vt.sz) > 0.6 || pad.open || mySeat >= 0) stop(''); else if (performance.now() > vt.wait || (vt.card && $('#art').hidden)) { vt.card = 0; next(); } }   /* closing the card by hand moves on at once */
           else if (!goal || goal.vt !== vt.i) stop(''); }); }
+      /* at night the blank things out of doors stop shining: an empty frame or a bare canvas is unlit paper, and at full white it was the brightest thing in a lantern-lit garden.
+         A frame with a picture in it keeps its full colour, and so does everything indoors, where the lights are on. */
+      { const OUTR = { garden: 1, orchard: 1, cave: 1, sea: 1, palace: 1, goghv: 1, monetv: 1, renoirv: 1, degasv: 1, seuratv: 1, hokuv: 1 }; let outS = null, outE = null, last = -1, tick = 0;
+        const gather = () => { outS = slots.filter(q => OUTR[q.room] && !q.cat); outE = easels.filter(e => (e.pos.x > OUT.x0 || e.pos.z > OUT.z1) && !inGogh(e.pos.x, e.pos.z, 0) && !inHoku(e.pos.x, e.pos.z, 0)); window.__dim = { frames: outS.length, easels: outE.length }; };   /* gathered on first use: the painters' easels and frames are put up after this */
+        atmHooks.push(A => { if (!started) return; if (!outS) gather(); if (Math.abs(A.night - last) < 0.01 && (tick = (tick + 1) % 45)) return; last = A.night;   /* now and then even when the light is steady: frames fill and empty */
+          const k = 1 - 0.58 * A.night, ke = 1 - 0.42 * A.night;
+          for (let i = 0; i < outS.length; i++) { const q = outS[i], m = q.plane.material, v = q.ex ? 1 : k; if (m.color.r !== v) m.color.setScalar(v); }
+          for (let i = 0; i < outE.length; i++) { const m = outE[i].mat; if (m.color.r !== ke) m.color.setScalar(ke); } });
+      }
       const eS = [], fS = []; [[51, 18.5], [51, 23.5], [51, 43], [48, 5.5], [46, 36.5], [51, 33.5], [46.5, 10], [47, 23]].forEach(q => eS.push([q[0], SEUR.z0 + q[1]])); [6.6, 10.8, 15, 19.2].forEach(d => fS.push([SEUR.x0 + d, SEUR.z0 + 1.1]));   /* easels on the lawn, looking west to the river; the visitors' frames across the north end */
       window.__kits = { seurat: kit('쇠라 따라 그리기', 'seuratv', eS, 0, fS, 0), degas: kit('드가 따라 그리기', 'degasv', eD, Math.PI, fD, Math.PI / 2), renoir: kit('르누아르 따라 그리기', 'renoirv', eR, 0, fR, Math.PI / 2), gogh: kit('고흐 따라 그리기', 'goghv', eG, 0, fG, 0), monet: kit('모네 따라 그리기', 'monetv', eM, 0, fM, 0), hoku: kit('호쿠사이 따라 그리기', 'hokuv', eH, Math.PI, fH, -Math.PI / 2), wings: nW }; }
     { const m4 = new T.Matrix4(), zero = new T.Matrix4().makeScale(0, 0, 0); let cut = 0; FORM.forEach(fm => { if (!fm.isInstancedMesh) return; let ch = false; for (let i = 0; i < fm.count; i++) { fm.getMatrixAt(i, m4); const e = m4.elements; if (inGal(e[12], e[14])) { fm.setMatrixAt(i, zero); ch = true; cut++; } } if (ch) fm.instanceMatrix.needsUpdate = true; }); window.__galCut = cut; }
