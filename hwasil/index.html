@@ -20,6 +20,13 @@
 <meta name="twitter:description" content="작은 도토리가 되어 걸어 다니며 그림을 구경하고, 친구들과 함께 그리는 온라인 미술관">
 <meta name="twitter:image" content="https://jakeun-hwasil.vercel.app/og.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%A8%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#1d1e3a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="도토리 미술관">
 <title>도토리 미술관</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -449,6 +456,12 @@ body.padOpen #hud { visibility: hidden; }
 body.clean #firstCard { visibility: hidden; }
 #quitAsk { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgba(20, 12, 6, 0.55); padding: 20px; }
 #quitAsk[hidden] { display: none; }
+#instHow { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgba(20, 12, 6, 0.55); padding: 20px; }
+#instHow[hidden] { display: none; }
+#instHow .sheet { max-width: 340px; width: 100%; border-radius: 18px; padding: 20px; text-align: center; }
+#instHow img { width: 76px; height: 76px; border-radius: 18px; display: block; margin: 0 auto 10px; }
+#instHow ol { text-align: left; margin: 10px 0 16px; padding-left: 22px; line-height: 1.7; }
+#instHow p { color: var(--muted); margin: 8px 0 14px; }
 #quitAsk .sheet { max-width: 340px; width: 100%; border-radius: 18px; padding: 20px; text-align: center; }
 #quitAsk p { color: var(--muted); margin: 8px 0 16px; }
 .quitRow { display: flex; gap: 10px; justify-content: center; }
@@ -634,6 +647,7 @@ body.clean #firstCard { visibility: hidden; }
     <button class="chip" id="wxQuick" type="button">☔ 날씨 바꾸기</button>
     <button class="chip" id="musicBtn" type="button" aria-label="음악 켜고 끄기">🎵 음악</button>
     <button class="chip" id="moreSug" type="button">📮 건의함</button>
+    <button class="chip" id="instBtn" type="button">📲 앱으로 설치</button>
   </div>
   <nav id="bottomBar" aria-label="메뉴">
     <button class="chip" id="worksBtn" type="button">내 그림 <b id="worksCount">0</b></button>
@@ -881,6 +895,7 @@ body.clean #firstCard { visibility: hidden; }
   </div>
 </div>
 <div id="firstCard" hidden><button id="firstX" type="button" aria-label="닫기">✕</button><b>처음 왔나요? 세 가지만 해봐요</b><ol><li data-k="see">명화 하나 눌러서 구경하기</li><li data-k="draw">이젤에 앉아 그림 그리기</li><li data-k="hang">내 그림을 빈 액자에 걸기</li></ol></div>
+<div id="instHow" hidden><div class="sheet" role="dialog" aria-label="앱으로 설치"><img src="icon-192.png" alt=""><h2>앱으로 설치하기</h2><div id="instBody"></div><button class="btn primary" id="instOk" type="button">알겠어요</button></div></div>
 <div id="quitAsk" hidden><div class="sheet" role="alertdialog" aria-label="나가기 확인"><h2>도토리 미술관을 나갈까요?</h2><p>뒤로가기를 한 번 더 누르거나 「나가기」를 누르면 종료돼요.</p><div class="quitRow"><button class="btn primary" id="quitStay" type="button">계속 놀기</button><button class="btn" id="quitGo" type="button">나가기</button></div></div></div>
 <div id="places" hidden>
   <div class="sheet" role="dialog" aria-label="장소 이동">
@@ -8112,6 +8127,31 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
   moreMenu.addEventListener('click', () => setMore(false));
   document.addEventListener('pointerdown', e => { if (!moreMenu.hidden && !moreMenu.contains(e.target) && e.target !== moreBtn) setMore(false); });
   $('#moreSug').addEventListener('click', () => { openSuggest(); });
+  /* install as an app: the browser's own prompt where it offers one, otherwise the steps for this phone's browser */
+  (function () {
+    const btn = $('#instBtn'), ua = navigator.userAgent || '';
+    const alone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    let ask = null;
+    const show = () => { btn.hidden = alone(); };
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; show(); });
+    window.addEventListener('appinstalled', () => { ask = null; btn.hidden = true; toast('홈 화면에 도토리 미술관이 생겼어요 🌰'); });
+    const how = () => {
+      const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), inapp = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(ua), mob = ios || /Android/i.test(ua);
+      let h;
+      if (inapp) h = '<p>지금은 메신저·앱 안의 창이라 설치할 수 없어요.</p><ol><li>오른쪽 위(또는 아래) <b>⋮ / 공유</b> 메뉴를 눌러요</li><li><b>다른 브라우저로 열기</b>(' + (ios ? 'Safari' : 'Chrome') + ')를 골라요</li><li>거기서 다시 「📲 앱으로 설치」를 눌러요</li></ol>';
+      else if (ios) h = '<ol><li>화면 아래(또는 위)의 <b>공유 버튼</b>(네모에서 화살표가 올라가는 모양)을 눌러요</li><li>목록을 내려 <b>홈 화면에 추가</b>를 눌러요</li><li>오른쪽 위 <b>추가</b>를 누르면 끝!</li></ol>';
+      else if (mob) h = '<ol><li>브라우저 오른쪽 위 <b>⋮ 메뉴</b>를 눌러요</li><li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 눌러요</li><li><b>설치</b>를 누르면 끝!</li></ol>';
+      else h = '<ol><li>주소창 오른쪽 끝의 <b>설치 아이콘</b>(모니터에 화살표)을 눌러요</li><li>안 보이면 브라우저 <b>⋮ 메뉴 → 저장 및 공유 → 앱으로 설치</b></li></ol>';
+      $('#instBody').innerHTML = h; $('#instHow').hidden = false;
+    };
+    btn.addEventListener('click', () => {
+      if (ask) { const a = ask; ask = null; try { a.prompt(); if (a.userChoice) a.userChoice.then(r => { if (r && r.outcome !== 'accepted') toast('나중에 「더 보기 → 앱으로 설치」에서 다시 할 수 있어요'); }).catch(() => {}); } catch (e) { how(); } }
+      else how();
+    });
+    $('#instOk').addEventListener('click', () => { $('#instHow').hidden = true; });
+    $('#instHow').addEventListener('click', e => { if (e.target.id === 'instHow') $('#instHow').hidden = true; });
+    show(); window.__inst = { how: how, alone: alone };
+  })();
   /* scenery photo mode: every button steps aside so only the view is left; the picture on screen can be saved or shared */
   let shotReq = false;
   function saveShot(blob) {
