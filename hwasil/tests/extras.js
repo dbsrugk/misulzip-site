@@ -77,5 +77,5 @@ const { start, until, check, done } = require('./lib');
     await q.evaluate(() => { window.__first.mark('draw'); window.__first.mark('hang'); });
     check(await until(q, () => document.getElementById('firstCard').hidden && window.__first.state().off === 1, null, 20), 'after all three the card goes away for good');
     check(await p.evaluate(() => document.getElementById('firstCard').hidden), 'a page that did not ask for the card never shows it'); }
-  await done(t);
-})();
+  await t.close(); process.exit(done(t));
+})().catch(e => { console.log('ERR', e.message); process.exit(1); });
