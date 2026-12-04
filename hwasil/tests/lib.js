@@ -43,9 +43,10 @@ async function start(opts) {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
   const pages = [], errors = [];
   async function client(name, query, vp, opts) {   /* opts: extra browser-context options, e.g. { isMobile: true } to get a phone's layout-viewport behaviour */
-    const i = pages.length, ctx = await browser.newContext(Object.assign({ viewport: vp || { width: 390, height: 800 } }, opts || {}));
+    const i = pages.length, co = Object.assign({}, opts || {}); delete co.firstCard; const ctx = await browser.newContext(Object.assign({ viewport: vp || { width: 390, height: 800 } }, co));
     const p = await ctx.newPage(); pages.push(p); p.name = name || ('p' + i);
     await p.addInitScript(() => { window.__hwInstant = true; });
+    if (!(opts && opts.firstCard)) await p.addInitScript(() => { try { if (!localStorage.getItem('hw-first')) localStorage.setItem('hw-first', '{"off":1}'); } catch (e) {} });   /* the newcomer's card is tested on its own (extras.js); elsewhere it would only sit over the things being pressed */
     if (process.env.HW_LO) await p.addInitScript(() => { try { localStorage.setItem('hw-q', 'lo'); } catch (e) {} });   /* the networking and pen tests need no pretty scenery; two software-rendered clients at full quality crawl */          /* tests jump between places; the walking test turns this off */
     p.on('pageerror', e => errors.push(p.name + ': ' + e));
     p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(p.name + ' console: ' + m.text().slice(0, 240)); });   /* WebGL shader errors show up here */

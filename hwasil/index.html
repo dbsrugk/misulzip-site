@@ -437,6 +437,16 @@ body.padOpen #hud { visibility: hidden; }
 .opt.on { background: var(--ink); color: var(--paper); }
 .dressFoot { display: flex; gap: 8px; }
 .dressFoot .btn { flex: 1; }
+#firstCard { position: fixed; left: 10px; top: calc(62px + env(safe-area-inset-top, 0px)); z-index: 19; width: 214px; background: rgba(255, 253, 247, 0.96); border: 2px solid var(--ink); border-radius: 14px; padding: 9px 10px 8px; font-size: 14px; line-height: 1.35; box-shadow: 0 3px 0 rgba(40, 26, 12, 0.25); }
+#firstCard[hidden] { display: none; }
+#firstCard b { display: block; margin-right: 22px; font-size: 14px; }
+#firstCard ol { list-style: none; margin: 6px 0 0; padding: 0; }
+#firstCard li { padding: 3px 0 3px 24px; position: relative; cursor: pointer; }
+#firstCard li::before { content: '☐'; position: absolute; left: 2px; top: 2px; font-size: 16px; }
+#firstCard li.ok { opacity: 0.55; text-decoration: line-through; }
+#firstCard li.ok::before { content: '✅'; font-size: 14px; }
+#firstX { position: absolute; right: 4px; top: 3px; border: 0; background: none; font-size: 16px; padding: 4px 6px; color: var(--ink); cursor: pointer; }
+body.clean #firstCard { visibility: hidden; }
 #quitAsk { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgba(20, 12, 6, 0.55); padding: 20px; }
 #quitAsk[hidden] { display: none; }
 #quitAsk .sheet { max-width: 340px; width: 100%; border-radius: 18px; padding: 20px; text-align: center; }
@@ -870,6 +880,7 @@ body.padOpen #hud { visibility: hidden; }
     <div id="suggestMine" hidden><h3>내 건의와 답변</h3><div id="suggestMineList"></div></div>
   </div>
 </div>
+<div id="firstCard" hidden><button id="firstX" type="button" aria-label="닫기">✕</button><b>처음 왔나요? 세 가지만 해봐요</b><ol><li data-k="see">명화 하나 눌러서 구경하기</li><li data-k="draw">이젤에 앉아 그림 그리기</li><li data-k="hang">내 그림을 빈 액자에 걸기</li></ol></div>
 <div id="quitAsk" hidden><div class="sheet" role="alertdialog" aria-label="나가기 확인"><h2>도토리 미술관을 나갈까요?</h2><p>뒤로가기를 한 번 더 누르거나 「나가기」를 누르면 종료돼요.</p><div class="quitRow"><button class="btn primary" id="quitStay" type="button">계속 놀기</button><button class="btn" id="quitGo" type="button">나가기</button></div></div></div>
 <div id="places" hidden>
   <div class="sheet" role="dialog" aria-label="장소 이동">
@@ -3140,7 +3151,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     /* the way in from the south road: an arch of roses and the name */
     { [-2.4, 2.4].forEach(k => { at(new T.Mesh(cyl(0.13, 0.16, 4.4, 8), white), x1 + 0.6, 2.2, cz + k); colliders.push({ x: x1 + 0.6, z: cz + k, r: 0.45 }); }); const ar = new T.Mesh(new T.TorusGeometry(2.4, 0.13, 6, 16, Math.PI), white); ar.position.set(x1 + 0.6, 4.4, cz); ar.rotation.y = Math.PI / 2; scene.add(ar);
       const fl = new T.InstancedMesh(blossomG(0.3, 5), L(0xf08fa6), 13), o = new T.Object3D(); for (let k = 0; k < 13; k++) { const a = k / 12 * Math.PI; o.position.set(x1 + 0.6 + (k % 2 ? 0.16 : -0.16), 4.4 + Math.sin(a) * 2.4, cz + Math.cos(a) * 2.4); o.rotation.set(0, k, 0); o.updateMatrix(); fl.setMatrixAt(k, o.matrix); } fl.frustumCulled = false; fl.userData.ren = true; scene.add(fl);
-      const pl = makeNamePlate('르누아르의 무도회'); pl.sprite.scale.set(8.4, 2.1, 1); pl.sprite.position.set(x1 + 0.6, 7.9, cz); scene.add(pl.sprite); }
+      const pl = makeNamePlate('르누아르의 무도회'); pl.sprite.scale.set(6, 1.5, 1); pl.sprite.position.set(x1 + 0.6, 6.6, cz); scene.add(pl.sprite); }
     const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 64; const c2 = cv2.getContext('2d'), gr = c2.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c2.fillStyle = gr; c2.fillRect(0, 0, 64, 64);
     const hg = new T.BufferGeometry(); hg.setAttribute('position', new T.Float32BufferAttribute(LN, 3)); const halo = new T.Points(hg, new T.PointsMaterial({ map: new T.CanvasTexture(cv2), color: 0xffc98a, size: 3.4, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, opacity: 0 })); halo.frustumCulled = false; halo.userData.noLos = true; scene.add(halo);
     const gDay = new T.Color(0xfff4dc), gNight = new T.Color(0xf2c890);
@@ -3191,7 +3202,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     const globeM = new T.MeshBasicMaterial({ color: 0xfff4dc }); [[cx - 13.5, cz - 7.5], [cx + 7.5, cz - 7.5], [cx - 13.5, cz + 7.5], [cx + 7.5, cz + 7.5]].forEach(q => { at(new T.Mesh(cyl(0.09, 0.15, 4.8, 8), iron), q[0], 2.4, q[1]); at(new T.Mesh(cyl(0.3, 0.38, 0.3, 8), iron), q[0], 0.15, q[1]); at(new T.Mesh(new T.SphereGeometry(0.42, 10, 8), globeM), q[0], 5.1, q[1]).userData.noShadow = true; at(new T.Mesh(cyl(0.3, 0.1, 0.2, 8), iron), q[0], 5.55, q[1]); LN.push(q[0], 5.1, q[1]); LAMPS.push([q[0], 5.1, q[1]]); colliders.push({ x: q[0], z: q[1], r: 0.45 }); });
     /* the way in from the south road */
     { [-2.4, 2.4].forEach(k => { at(new T.Mesh(cyl(0.13, 0.16, 4.4, 8), gold), x0 - 0.6, 2.2, cz + k); colliders.push({ x: x0 - 0.6, z: cz + k, r: 0.45 }); }); at(new T.Mesh(bx(0.3, 0.5, 5.4), red), x0 - 0.6, 4.6, cz); at(new T.Mesh(bx(0.36, 0.12, 5.7), gold), x0 - 0.6, 4.9, cz);
-      const pl = makeNamePlate('드가의 발레 무대'); pl.sprite.scale.set(8.4, 2.1, 1); pl.sprite.position.set(x0 - 0.6, 7.0, cz); scene.add(pl.sprite); }
+      const pl = makeNamePlate('드가의 발레 무대'); pl.sprite.scale.set(6, 1.5, 1); pl.sprite.position.set(x0 - 0.6, 6.2, cz); scene.add(pl.sprite); }
     const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 64; const c2 = cv2.getContext('2d'), gr2 = c2.createRadialGradient(32, 32, 0, 32, 32, 32); gr2.addColorStop(0, 'rgba(255,255,255,1)'); gr2.addColorStop(0.4, 'rgba(255,255,255,0.4)'); gr2.addColorStop(1, 'rgba(255,255,255,0)'); c2.fillStyle = gr2; c2.fillRect(0, 0, 64, 64);
     const hg = new T.BufferGeometry(); hg.setAttribute('position', new T.Float32BufferAttribute(LN, 3)); const halo = new T.Points(hg, new T.PointsMaterial({ map: new T.CanvasTexture(cv2), color: 0xffdcaa, size: 5, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, opacity: 0 })); halo.frustumCulled = false; halo.userData.noLos = true; scene.add(halo);
     atmHooks.push(A => { halo.material.opacity = 0.85 * A.night; halo.visible = A.night > 0.03;
@@ -3234,7 +3245,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     const BT2 = []; [[x0 + 1.9, z0 + 12], [x0 + 2.4, z0 + 36]].forEach((q, i) => { const g = new T.Group(); g.position.set(q[0], 0.1, q[1]); scene.add(g); put(g, new T.Mesh(bx(0.9, 0.3, 2.4), L(i ? 0x8a4a3a : 0xf4efe2)), 0, 0.15, 0); put(g, new T.Mesh(cyl(0.04, 0.04, 2.8, 5), dark), 0, 1.6, 0); const sl = new T.Mesh(new T.ConeGeometry(1.0, 2.4, 3), white); sl.scale.set(0.12, 1, 1); sl.position.set(0, 1.7, -0.5); g.add(sl); BT2.push({ g: g, z: q[1], ph: i * 2 }); });
     /* the way in, on the east side between two of the pictures */
     { const az = z0 + 5 + 6.8 * 3.5; [-1.5, 1.5].forEach(k => at(new T.Mesh(cyl(0.12, 0.15, 4.6, 8), white), x1 + 1.4, 2.3, az + k)); [-1.5, 1.5].forEach(k => colliders.push({ x: x1 + 1.4, z: az + k, r: 0.4 })); at(new T.Mesh(bx(0.3, 0.4, 3.6), L(0x5f9a52)), x1 + 1.4, 4.7, az); for (let k = 0; k < 9; k++) at(new T.Mesh(new T.SphereGeometry(0.16, 6, 5), L([0xe6dc6a, 0x6aa0c8, 0xf0a05a, 0xd0503a][k % 4])), x1 + 1.2, 5.05 + (k % 2) * 0.12, az - 1.6 + k * 0.4);
-      const pl = makeNamePlate('쇠라의 점묘 공원'); pl.sprite.scale.set(8.4, 2.1, 1); pl.sprite.position.set(x1 + 1.4, 7.2, az); scene.add(pl.sprite); }
+      const pl = makeNamePlate('쇠라의 점묘 공원'); pl.sprite.scale.set(6, 1.5, 1); pl.sprite.position.set(x1 + 1.4, 6.4, az); scene.add(pl.sprite); }
     /* gas lamps for the evening: four down the walk by the pictures, two by the water */
     const LN = [], iron = L(0x2f3a34), globeM = new T.MeshBasicMaterial({ color: 0xfff4dc }), gDay = new T.Color(0xfff4dc), gNight = new T.Color(0xf2c890);
     [[x1 - 3, z0 + 8.4], [x1 - 3, z0 + 22], [x1 - 3, z0 + 35.6], [x1 - 3, z0 + 46.5], [x0 + 6.4, z0 + 17], [x0 + 6.4, z0 + 39]].forEach(q => { at(new T.Mesh(cyl(0.08, 0.14, 4.4, 8), iron), q[0], 2.2, q[1]); at(new T.Mesh(cyl(0.28, 0.36, 0.3, 8), iron), q[0], 0.15, q[1]); at(new T.Mesh(new T.SphereGeometry(0.38, 10, 8), globeM), q[0], 4.7, q[1]).userData.noShadow = true; at(new T.Mesh(cyl(0.28, 0.1, 0.18, 8), iron), q[0], 5.1, q[1]); LN.push(q[0], 4.7, q[1]); LAMPS.push([q[0], 4.7, q[1]]); colliders.push({ x: q[0], z: q[1], r: 0.45 }); });
@@ -5020,6 +5031,15 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     return n.length <= 10 ? n : P;
   }
   const isDefaultName = n => /^화가\d{1,3}$/.test(n);
+  /* a small card for someone who has never been here: three things to try, ticked off as they do them. People who already have a name saved never see it */
+  const FIRST = (function () { let o = null; try { o = JSON.parse(store('hw-first') || 'null'); } catch (e) {} if (!o || typeof o !== 'object') o = { off: store('hw-name') ? 1 : 0 }; return o; })();
+  function firstDraw() { const c = $('#firstCard'); if (!c) return; c.querySelectorAll('li').forEach(li => li.classList.toggle('ok', !!FIRST[li.dataset.k])); c.hidden = !!FIRST.off || !started || (typeof pad !== 'undefined' && pad.open); }
+  function firstMark(k) { if (FIRST.off || FIRST[k]) return; FIRST[k] = 1; if (FIRST.see && FIRST.draw && FIRST.hang) { store('hw-first', JSON.stringify(FIRST)); firstDraw(); setTimeout(() => { toast('🎉 세 가지를 다 해봤어요! 이제 마음껏 둘러보세요', 5000); FIRST.off = 1; store('hw-first', JSON.stringify(FIRST)); firstDraw(); }, 2500); return; } store('hw-first', JSON.stringify(FIRST)); firstDraw(); }
+  window.__first = { state: () => FIRST, mark: firstMark };
+  if (!FIRST.off) { const iv = setInterval(() => { firstDraw(); if (FIRST.off) clearInterval(iv); }, 1000);
+    $('#firstX').addEventListener('click', () => { FIRST.off = 1; store('hw-first', JSON.stringify(FIRST)); firstDraw(); toast('둘러보다가 궁금하면 「더보기」를 눌러 보세요', 3500); });
+    const TIP = { see: '벽이나 정원에 걸린 그림을 가까이 가서 눌러 보세요. 「장소 이동」에서 화가 마을에 가면 「코스 걷기」로 한 번에 볼 수도 있어요', draw: '아무 이젤이나 가까이 가서 누르면 앉아서 그릴 수 있어요', hang: '그림을 다 그리면 「내 그림」에서 골라 「전시하기」를 누르고, 「빈 액자」를 눌러 주세요' };
+    $('#firstCard').querySelectorAll('li').forEach(li => li.addEventListener('click', () => toast(TIP[li.dataset.k], 6500))); }
   let myName = (store('hw-name') || '').slice(0, 10); if (!myName || isDefaultName(myName)) myName = funName();
   let myLook = parseLook(store('hw-look'));
   if (!myLook) { myLook = randomLook(); const oldCol = parseInt(store('hw-col'), 10); if (oldCol >= 0 && oldCol < 8) myLook[4] = oldCol; store('hw-look', myLook.join('')); }
@@ -5404,7 +5424,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     ['pointerup', 'pointercancel'].forEach(ev => wr.addEventListener(ev, e => { art.ptr.delete(e.pointerId); if (art.ptr.size < 2) art.g = null; }));
     wr.addEventListener('wheel', e => { e.preventDefault(); artZoomAbout(e.clientX, e.clientY, art.z * Math.exp(-clamp(e.deltaY, -400, 400) * 0.002)); }, { passive: false });
   }
-  function showDocent(sl) {
+  function showDocent(sl) { firstMark('see');
     const c = sl.cat; if (!c) return;
     rxSlot = sl; buildRx($('#rxBarA')); loadRx(sl);
     openArt(c);
@@ -5465,7 +5485,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     if (!ok) { $('#intro').hidden = false; $('#codeField').hidden = false; codeMsg('코드가 맞지 않아요. 한 번 더 확인해 주세요.'); $('#codeInput').select(); return; }
     const nm = sanitize($('#nameInput').value).slice(0, 10);
     if (nm) { myName = nm; store('hw-name', nm); myPlate.set(myName); }
-    started = true; backTrap(); setTimeout(() => { try { checkSugReply(); } catch (e) {} }, 9000);
+    started = true; store('hw-first', JSON.stringify(FIRST)); setTimeout(firstDraw, 6000); backTrap(); setTimeout(() => { try { checkSugReply(); } catch (e) {} }, 9000);
     /* a link ending in #건의 (the one in the owner's new-note mail) opens the admin's note list straight away; without the admin password it stops at the password box */
     if (/^#(건의|sug)$/.test(decodeURIComponent(location.hash || ''))) setTimeout(() => { try { $('#gearBtn').click(); const b = $('#adBox'); b.open = true; b.scrollIntoView({ block: 'center' }); const g = $('#adSug'); if (!g.hidden) g.click(); else $('#adPw').focus(); } catch (e) {} }, 1500); $('#intro').hidden = true; store('hw-in', '1'); music.unlock(); setTimeout(() => music.hint(), 1600);
     setTimeout(() => { if (!store('hw-fame')) { store('hw-fame', '1'); toast('🏆 아래 「더보기」의 「명예의 전당」에서 인기 작품을 보고 바로 찾아갈 수 있어요', 6000); } }, 5000);   /* remembered: a reload goes straight back in */
@@ -5746,7 +5766,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     vw.addEventListener('wheel', e => { look.zoom *= e.deltaY > 0 ? 1.08 : 0.92; clampLook(); e.preventDefault(); }, { passive: false });
   })();
   $('#padGhost').addEventListener('input', e => { padEl.style.setProperty('--ghost', String((Number(e.target.value) || 60) / 100)); });
-  function openPad(opts) {
+  function openPad(opts) { firstMark('draw');
     resetJoy();
     pad.view = viewFor(opts.easel); look.yaw = 0; look.pitch = 0; look.zoom = 1; $('#lookHint').classList.remove('gone'); clearTimeout(lookHintT); lookHintT = setTimeout(() => $('#lookHint').classList.add('gone'), 6000);
     const w = opts.work;
@@ -6162,7 +6182,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
       strokeCache.set(gid + ':' + ed.at, ed.strokes);
       try { await myCol_.doc(w.id).update({ exh: true, er: sl.room, es: sl.size, sl: sl.id, removed: false }); } catch (e) {}
       if (!quiet) toast(ROOM_NAME[sl.room] + '에 걸었어요! 내 자리는 다른 사람이 바꿀 수 없어요.', 5000);
-      return 'ok';
+      firstMark('hang'); return 'ok';
     } catch (e) {
       const c = e && e.code;
       if (c === 'slot_taken') { try { if (window.hwasil.refresh) window.hwasil.refresh('gallery'); } catch (x) {} if (!quiet) toast('방금 다른 분이 먼저 걸었어요. 다른 빈 액자를 골라 주세요.', 6000); return 'taken'; }
@@ -7481,9 +7501,13 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
           '고흐의 노란 집': { room: 'gogh', c: [(GOGH.x0 + GOGH.x1) / 2, (GOGH.z0 + GOGH.z1) / 2], a0: 0 }, '모네의 정원': { room: 'monet', c: [MONET.cx, MONET.cz], a0: 0 }, '호쿠사이 파도관': { room: 'hokusai', c: [(HOKU.x0 + HOKU.x1) / 2, (HOKU.z0 + HOKU.z1) / 2], a0: Math.PI } };
         /* how far in front of a picture to stand: as far as suits its size, but nearer when a wall, a pond or a piece of furniture is in the way */
         const fit = (sl, fx, fz, k) => { const ks = [k, 3.2, 2.6, 2.0, 1.5]; for (let n = 0; n < ks.length; n++) { if (ks[n] > k) continue; const x = sl.x + fx * ks[n], z = sl.z + fz * ks[n]; if (walkable(x, z) && !colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 0.45)) return ks[n]; } return Math.min(k, 2.0); };
-        Object.keys(V).forEach(nm => { const v = V[nm], L2 = slots.filter(q => q.room === v.room && q.cat);
+        /* every other place with pictures gets a walk too: the halls and wings of the museum, the palace, the gardens. The pictures are grouped by the name of the place a viewer in front of them is standing in */
+        { const mine = {}; Object.keys(V).forEach(k => { mine[V[k].room] = 1; }); const G = {};
+          slots.forEach(q => { if (!q.cat || q.sx !== undefined || mine[q.room]) return; const fx = Math.sin(q.ry), fz = Math.cos(q.ry), nm = areaNameAt(q.x + fx * 2.2, q.z + fz * 2.2); if (!nm || nm === '조각 전시관' || V[nm]) return; (G[nm] = G[nm] || []).push(q); });
+          Object.keys(G).forEach(nm => { const L3 = G[nm]; if (L3.length < 3) return; let sx = 0, sz = 0; L3.forEach(q => { sx += q.x; sz += q.z; }); V[nm] = { list: L3, c: [sx / L3.length, sz / L3.length], a0: 0, auto: 1 }; }); }
+        Object.keys(V).forEach(nm => { const v = V[nm], L2 = v.list || slots.filter(q => q.room === v.room && q.cat);
           v.stops = L2.map(sl => { const fx = Math.sin(sl.ry), fz = Math.cos(sl.ry), k = fit(sl, fx, fz, sl.D > 6 ? 5.2 : Math.min(5.4, Math.max(3.4, sl.D * 0.7 + 1.2))), a = Math.atan2(sl.z - v.c[1], sl.x - v.c[0]) - v.a0; return { sl: sl, x: sl.x + fx * k, z: sl.z + fz * k, k: k, yaw: Math.atan2(-fx, -fz), big: sl.D > 6, a: ((a % 6.2832) + 6.2832) % 6.2832 }; })
-            .sort((p, q) => (q.big - p.big) || (p.a - q.a)); });                      /* the great picture first, then once round the edge from the way in */
+            .sort((p, q) => (v.auto ? 0 : (q.big - p.big)) || (p.a - q.a)); });                      /* in the painters' venues the great picture first; then once round the edge from the way in */
         const tb = document.getElementById('tourBtn'), vt = { on: false, v: null, i: -1, wait: 0, sx: 0, sz: 0 };
         const shut = () => { if (vt.card) { vt.card = 0; if (!$('#art').hidden) $('#artClose').click(); } };
         const stop = msg => { shut(); vt.on = false; vt.wait = 0; if (goal && goal.vt !== undefined) goal = null; if (vt.sv) { camWant = vt.sv.want; camPitch = vt.sv.pitch; vt.sv = null; } if (msg) toast(msg, 4000); };
@@ -7506,11 +7530,13 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
       /* at night the blank things out of doors stop shining: an empty frame or a bare canvas is unlit paper, and at full white it was the brightest thing in a lantern-lit garden.
          A frame with a picture in it keeps its full colour, and so does everything indoors, where the lights are on. */
       { const OUTR = { garden: 1, orchard: 1, cave: 1, sea: 1, palace: 1, goghv: 1, monetv: 1, renoirv: 1, degasv: 1, seuratv: 1, hokuv: 1 }; let outS = null, outE = null, last = -1, tick = 0;
-        const gather = () => { outS = slots.filter(q => OUTR[q.room] && !q.cat); outE = easels.filter(e => (e.pos.x > OUT.x0 || e.pos.z > OUT.z1) && !inGogh(e.pos.x, e.pos.z, 0) && !inHoku(e.pos.x, e.pos.z, 0)); window.__dim = { frames: outS.length, easels: outE.length }; };   /* gathered on first use: the painters' easels and frames are put up after this */
+        const OUTC = { monet: 1, renoir: 1, degas: 1, seurat: 1 }; let outC = null;
+        const gather = () => { outC = slots.filter(q => OUTC[q.room] && q.cat); outS = slots.filter(q => OUTR[q.room] && !q.cat); outE = easels.filter(e => (e.pos.x > OUT.x0 || e.pos.z > OUT.z1) && !inGogh(e.pos.x, e.pos.z, 0) && !inHoku(e.pos.x, e.pos.z, 0)); window.__dim = { frames: outS.length, easels: outE.length }; };   /* gathered on first use: the painters' easels and frames are put up after this */
         atmHooks.push(A => { if (!started) return; if (!outS) gather(); if (Math.abs(A.night - last) < 0.01 && (tick = (tick + 1) % 45)) return; last = A.night;   /* now and then even when the light is steady: frames fill and empty */
           const k = 1 - 0.58 * A.night, ke = 1 - 0.42 * A.night;
           for (let i = 0; i < outS.length; i++) { const q = outS[i], m = q.plane.material, v = q.ex ? 1 : k; if (m.color.r !== v) m.color.setScalar(v); }
-          for (let i = 0; i < outE.length; i++) { const m = outE[i].mat; if (m.color.r !== ke) m.color.setScalar(ke); } });
+          for (let i = 0; i < outE.length; i++) { const m = outE[i].mat; if (m.color.r !== ke) m.color.setScalar(ke); }
+          for (let i = 0; i < outC.length; i++) { const m = outC[i].plane.material, v = m.map === farTex ? k : 1; if (m.color.r !== v) m.color.setScalar(v); } });   /* a master's picture seen from far off is a pale stand-in card until it loads: that card is dimmed too, the picture itself never */
       }
       const eS = [], fS = []; [[51, 18.5], [51, 23.5], [51, 43], [48, 5.5], [46, 36.5], [51, 33.5], [46.5, 10], [47, 23]].forEach(q => eS.push([q[0], SEUR.z0 + q[1]])); [6.6, 10.8, 15, 19.2].forEach(d => fS.push([SEUR.x0 + d, SEUR.z0 + 1.1]));   /* easels on the lawn, looking west to the river; the visitors' frames across the north end */
       window.__kits = { seurat: kit('쇠라 따라 그리기', 'seuratv', eS, 0, fS, 0), degas: kit('드가 따라 그리기', 'degasv', eD, Math.PI, fD, Math.PI / 2), renoir: kit('르누아르 따라 그리기', 'renoirv', eR, 0, fR, Math.PI / 2), gogh: kit('고흐 따라 그리기', 'goghv', eG, 0, fG, 0), monet: kit('모네 따라 그리기', 'monetv', eM, 0, fM, 0), hoku: kit('호쿠사이 따라 그리기', 'hokuv', eH, Math.PI, fH, -Math.PI / 2), wings: nW }; }
