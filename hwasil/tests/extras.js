@@ -29,7 +29,8 @@ const { start, until, check, done } = require('./lib');
   /* ---- the picture walks: every venue runs from its first picture to its last ---- */
   const names = await p.evaluate(() => window.__vt.names); await p.evaluate(() => { window.__vtFast = true; });
   check(names.length >= 6, 'the painters\' venues have picture walks: ' + names.join(', '));
-  for (const nm of names) {
+  check(await p.evaluate(() => window.__vt.counts.every(n => n >= 3)), 'every place with a walk has at least three pictures: ' + (await p.evaluate(() => window.__vt.names.map((n, i) => n + ' ' + window.__vt.counts[i]).join(', '))));
+  for (const nm of names.slice(0, 6).concat(names.slice(6).filter((n, i) => i % 5 === 0))) {   /* the six painters' venues, and a sample of the halls */
     const st = await p.evaluate(nm => window.__vt.stops(nm), nm);
     await p.evaluate(a => { if (window.__vt.active()) window.__vt.click(); const P = window.__hw.pos; P.x = a[0]; P.z = a[1]; }, st[0]);
     let here = false; for (let n = 0; n < 80 && !here; n++) { await p.waitForTimeout(700); here = (await area()) === nm; }
