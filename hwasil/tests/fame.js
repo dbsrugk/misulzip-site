@@ -2,9 +2,10 @@
 const { start, until, check, done } = require('./lib');
 (async () => {
   const t = await start(); const p = await t.client('A'); await t.enter(p, '구경꾼');
-  check(await p.isVisible('#fameBtn'), 'the hall of fame button is on the screen');
+  await p.click('#moreBtn'); await p.waitForTimeout(200);
+  check(await p.isVisible('#fameBtn'), 'the hall of fame button is in the more menu');
   await p.click('#fameBtn'); await p.waitForTimeout(400);
-  check(await p.isVisible('#fame') && (await p.locator('#fameTabs .btn').count()) === 3, 'it opens with three tabs');
+  check(await p.isVisible('#fame') && (await p.locator('#fameTabs .btn').count()) === 4, 'it opens with four tabs (the monthly vote is the fourth)');
   await p.locator('#fameTabs .btn').nth(1).click(); await p.waitForTimeout(600);
   const n = await p.locator('#fameList .roomRow').count();
   check(n >= 5, 'the masterpieces tab lists works: ' + n);

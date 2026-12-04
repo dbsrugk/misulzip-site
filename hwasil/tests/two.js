@@ -2,7 +2,7 @@
 const { start, vis, until, check, done } = require('./lib');
 (async () => {
   const t = await start(); const A = await t.client('A'); await t.enter(A, '첫째'); const B = await t.client('B'); await t.enter(B, '둘째');
-  await A.waitForTimeout(3000);
+  await A.waitForTimeout(3000); await until(A, () => /2\/20/.test(document.querySelector('#online').textContent), null, 30);   /* the head count arrives late on a slow machine */
   check(/2\/20/.test(await A.textContent('#online')) && /2\/20/.test(await B.textContent('#online')), 'both see 2/20: ' + await A.textContent('#online') + ' | ' + await B.textContent('#online'));
   await A.click('#dressBtn'); await A.waitForTimeout(500);   /* A dresses up; B must see the new look */
   await A.click('#dressRows button[data-i="1"][data-v="5"]'); await A.click('#dressRows button[data-i="3"][data-v="4"]'); await A.click('#dressClose');
