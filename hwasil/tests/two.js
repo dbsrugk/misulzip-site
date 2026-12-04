@@ -13,9 +13,10 @@ const { start, vis, until, check, done } = require('./lib');
   for (const P of [A, B]) await P.evaluate(() => { window.__hw.pos.x = 50; window.__hw.pos.z = 4; });   /* the easels stand in the atelier hut now: both walk to its front */
   await A.waitForTimeout(5000);
   await B.waitForTimeout(0); let tapped = false;                                          /* both start at the same spot, so the same easel is in view for both */
+  let eIdx = -1;
   for (let k = 0; k < 4 && !tapped; k++) {                                                /* the view may still be settling, so the easel's spot on the screen is read again right before each tap */
-    const xy = await A.evaluate(() => { for (let i = 0; i < 6; i++) { const p = window.__hw.easelXY(i); if (p.ok && p.x > 20 && p.x < 370 && p.y > 100 && p.y < 620) return p; } return null; });
-    if (xy) { await A.mouse.click(xy.x, xy.y); await A.waitForTimeout(300); tapped = await A.evaluate(() => { const e = document.querySelector('#toast'); return !!(e && !e.hidden && /걸어가요/.test(e.textContent)); }); }
+    const xy = await A.evaluate(() => { for (let i = 0; i < 6; i++) { const p = window.__hw.easelXY(i); if (p.ok && p.x > 20 && p.x < 370 && p.y > 100 && p.y < 620) return { x: p.x, y: p.y, i: i }; } return null; });
+    if (xy) { eIdx = xy.i; await A.mouse.click(xy.x, xy.y); await A.waitForTimeout(300); tapped = await A.evaluate(() => { const e = document.querySelector('#toast'); return !!(e && !e.hidden && /걸어가요/.test(e.textContent)); }); }
     if (!tapped) await A.waitForTimeout(1500);
   }
   check(tapped, 'A taps an easel');
