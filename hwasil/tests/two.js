@@ -1,14 +1,15 @@
 /* Two players in one studio: they see each other, one draws, the other watches live. */
 const { start, vis, until, check, done } = require('./lib');
+const ck = (pg, sel) => pg.evaluate(q => document.querySelector(q).click(), sel);   /* pressed inside the page: with two pages drawing at once on a software renderer, a click sent from outside can wait half a minute for the page to answer */
 (async () => {
   const t = await start(); const A = await t.client('A'); await t.enter(A, '첫째'); const B = await t.client('B'); await t.enter(B, '둘째');
   await A.waitForTimeout(3000); await until(A, () => /2\/20/.test(document.querySelector('#online').textContent), null, 30);   /* the head count arrives late on a slow machine */
   check(/2\/20/.test(await A.textContent('#online')) && /2\/20/.test(await B.textContent('#online')), 'both see 2/20: ' + await A.textContent('#online') + ' | ' + await B.textContent('#online'));
-  await A.click('#dressBtn'); await A.waitForTimeout(500);   /* A dresses up; B must see the new look */
-  await A.click('#dressRows button[data-i="1"][data-v="5"]'); await A.click('#dressRows button[data-i="3"][data-v="4"]'); await A.click('#dressClose');
+  await ck(A, '#dressBtn'); await A.waitForTimeout(500);   /* A dresses up; B must see the new look */
+  await ck(A, '#dressRows button[data-i="1"][data-v="5"]'); await ck(A, '#dressRows button[data-i="3"][data-v="4"]'); await ck(A, '#dressClose');
   const lookA = await A.evaluate(() => window.__hw.look()); await B.waitForTimeout(2500);
   check(await B.evaluate(l => Array.from(window.__hw.remotes.values()).some(r => r.look === l), lookA), "B sees A's new look: " + lookA);
-  await A.click('#emoteBtn'); await A.click('#emoteBar .emo[data-e=wave]'); await B.waitForTimeout(900);
+  await ck(A, '#emoteBtn'); await ck(A, '#emoteBar .emo[data-e=wave]'); await B.waitForTimeout(900);
   check(await B.evaluate(() => Array.from(window.__hw.remotes.values()).some(r => r.av.emote && r.av.emote.id === 'wave')), "B sees A's wave emote");
   for (const P of [A, B]) await P.evaluate(() => { window.__hw.pos.x = 50; window.__hw.pos.z = 4; });   /* the easels stand in the atelier hut now: both walk to its front */
   await A.waitForTimeout(5000);
@@ -31,19 +32,19 @@ const { start, vis, until, check, done } = require('./lib');
   const ink = w ? await B.evaluate(() => { const c = document.querySelector('#watchCanvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 90 && d[i + 1] < 90 && d[i + 2] < 90) n++; return n; }) : 0;
   check(ink > 100, "B sees A's line being drawn (ink pixels: " + ink + ')');
   if (w) {                                                    /* paint bucket must show up live for the watcher too */
-    await A.click('#padClear'); await A.click('#padClear'); await A.waitForTimeout(600);
+    await ck(A, '#padClear'); await ck(A, '#padClear'); await A.waitForTimeout(600);
     const bb = await A.evaluate(() => { const r = document.querySelector('#padCanvas').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
     const at = (fx, fy) => [bb.x + bb.w * fx, bb.y + bb.h * fy];
     let [sx, sy] = at(0.3, 0.3); await A.mouse.move(sx, sy); await A.mouse.down();
     for (const [fx, fy] of [[0.7, 0.3], [0.7, 0.7], [0.3, 0.7], [0.3, 0.3]]) { const [x2, y2] = at(fx, fy); await A.mouse.move(x2, y2, { steps: 6 }); }
     await A.mouse.up();
-    await A.click('#tools button[data-tool=f]'); await A.locator('#swatches .sw:not(.tool)').nth(3).click();
+    await ck(A, '#tools button[data-tool=f]'); await A.evaluate(() => document.querySelectorAll('#swatches .sw:not(.tool)')[3].click());
     const [cx, cy] = at(0.5, 0.5); await A.mouse.click(cx, cy); await B.waitForTimeout(2500);
     const red = await B.evaluate(() => { const c = document.querySelector('#watchCanvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 180 && d[i + 1] < 90 && d[i + 2] < 90) n++; return n; });
     check(red > 300, "B sees A's paint bucket fill (red pixels: " + red + ')');
   }
   /* hearts: B sends one while A is drawing, A sees it */
-  await B.click('#watchLike'); await A.waitForTimeout(900);          /* the heart floats for 2.3 s: look while it is up */
+  await ck(B, '#watchLike'); await A.waitForTimeout(900);          /* the heart floats for 2.3 s: look while it is up */
   check(await A.evaluate(() => !document.querySelector('#padLikes').hidden && /1/.test(document.querySelector('#padLikes').textContent) && document.querySelector('#padHearts').children.length >= 1), 'A sees the heart B sent while watching');
   await t.close(); process.exit(done(t) ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
