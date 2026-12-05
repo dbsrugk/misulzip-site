@@ -27,6 +27,7 @@ const SHOT = process.env.HW_SHOT || '';
     if (SHOT) await p.screenshot({ path: SHOT + '/inst_' + k + '.png' });
     await p.click('#instOk'); await p.waitForTimeout(200);
     check(!(await p.isVisible('#instHow')), k + ': the steps close');
+    await p.context().close();                              /* one phone at a time: three drawing at once is too much for a software renderer */
   }
   await t.close(); process.exit(done(t));
 })().catch(e => { console.log('ERR', e.message); process.exit(1); });
