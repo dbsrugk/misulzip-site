@@ -454,6 +454,13 @@ body.padOpen #hud { visibility: hidden; }
 #firstCard li.ok::before { content: '✅'; font-size: 14px; }
 #firstX { position: absolute; right: 4px; top: 3px; border: 0; background: none; font-size: 16px; padding: 4px 6px; color: var(--ink); cursor: pointer; }
 body.clean #firstCard { visibility: hidden; }
+#instTip { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(86px + env(safe-area-inset-bottom, 0px)); z-index: 19; width: min(92vw, 360px); background: rgba(255, 253, 247, 0.97); border: 2px solid var(--ink); border-radius: 14px; padding: 9px 10px; font-size: 14px; line-height: 1.35; box-shadow: 0 3px 0 rgba(40, 26, 12, 0.25); display: flex; align-items: center; gap: 8px; }
+#instTip[hidden] { display: none; }
+#instTip img { width: 38px; height: 38px; border-radius: 9px; flex: none; }
+#instTip span { flex: 1; }
+#instTip button { font: inherit; font-weight: 700; border: 2px solid var(--ink); border-radius: 999px; padding: 5px 10px; background: #fff; cursor: pointer; flex: none; }
+#instTip #instTipGo { background: var(--accent, #f3c431); }
+body.clean #instTip { visibility: hidden; }
 #quitAsk { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgba(20, 12, 6, 0.55); padding: 20px; }
 #quitAsk[hidden] { display: none; }
 #instHow { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgba(20, 12, 6, 0.55); padding: 20px; }
@@ -894,6 +901,7 @@ body.clean #firstCard { visibility: hidden; }
     <div id="suggestMine" hidden><h3>내 건의와 답변</h3><div id="suggestMineList"></div></div>
   </div>
 </div>
+<div id="instTip" hidden><img src="icon-192.png" alt=""><span>홈 화면에 추가하면 앱처럼 바로 열려요</span><button id="instTipGo" type="button">설치</button><button id="instTipX" type="button" aria-label="닫기">✕</button></div>
 <div id="firstCard" hidden><button id="firstX" type="button" aria-label="닫기">✕</button><b>처음 왔나요? 세 가지만 해봐요</b><ol><li data-k="see">명화 하나 눌러서 구경하기</li><li data-k="draw">이젤에 앉아 그림 그리기</li><li data-k="hang">내 그림을 빈 액자에 걸기</li></ol></div>
 <div id="instHow" hidden><div class="sheet" role="dialog" aria-label="앱으로 설치"><img src="icon-192.png" alt=""><h2>앱으로 설치하기</h2><div id="instBody"></div><button class="btn primary" id="instOk" type="button">알겠어요</button></div></div>
 <div id="quitAsk" hidden><div class="sheet" role="alertdialog" aria-label="나가기 확인"><h2>도토리 미술관을 나갈까요?</h2><p>뒤로가기를 한 번 더 누르거나 「나가기」를 누르면 종료돼요.</p><div class="quitRow"><button class="btn primary" id="quitStay" type="button">계속 놀기</button><button class="btn" id="quitGo" type="button">나가기</button></div></div></div>
@@ -1383,7 +1391,8 @@ body.clean #firstCard { visibility: hidden; }
         [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(q => { const pn = add(new T.Mesh(new T.ConeGeometry(0.6, 3, 4), stoneM)); pn.position.set(tx + q[0] * 2.5, th + 2.2, tz + q[1] * 2.5); }); }); }
     window.__skin = SKIN; window.__skinDeco = deco.length;
   }
-  function updateSkin() { if (!skinBuilt) { if (started) skinBuild(); return; } const on = !indoorAt(pos.x, pos.z, 0.5); if (on !== skinOn) { skinOn = on; SKIN.forEach(k => { k.visible = on; }); } }
+  function updateSkin() { if (!skinBuilt) { if (started) skinBuild(); return; } const inN = indoorAt(pos.x, pos.z, 0.5), inB = inN && BUILD.find(b => b.n === inN), on = !inN || !!(inB && inB.own);   /* inside a house with its own roof (the Yellow House, the wave pavilion, the palace) the museum across the garden keeps its walls and roof */
+    if (on !== skinOn) { skinOn = on; SKIN.forEach(k => { k.visible = on; }); } }
   function losBuild() {
     const skip = new Set(), bb = new T.Box3(), sz = new T.Vector3(); los.list = [];
     occluders.forEach(o => o.g.traverse(m => skip.add(m))); glbProps.forEach(q => { if (q.g) q.g.traverse(m => skip.add(m)); }); player.traverse(m => skip.add(m));
@@ -8186,7 +8195,13 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     });
     $('#instOk').addEventListener('click', () => { $('#instHow').hidden = true; });
     $('#instHow').addEventListener('click', e => { if (e.target.id === 'instHow') $('#instHow').hidden = true; });
-    show(); window.__inst = { how: how, alone: alone };
+    /* once, to a visitor who has been here a little while: a small line at the bottom offering to put the museum on the home screen */
+    const tipEl = $('#instTip'), tipSeen = () => { try { return !!localStorage.getItem('hw-inst-tip'); } catch (e) { return true; } };
+    const tip = () => { if (alone() || tipSeen()) return false; try { localStorage.setItem('hw-inst-tip', '1'); } catch (e) {} tipEl.hidden = false; setTimeout(() => { tipEl.hidden = true; }, 20000); return true; };
+    { let n = 0; const iv = setInterval(() => { if (alone() || tipSeen()) { clearInterval(iv); return; } if (!started || ++n < 18) return; if (pad.open || watch.open || document.body.classList.contains('clean') || !$('#art').hidden || !$('#firstCard').hidden) return; clearInterval(iv); tip(); }, 5000); }
+    $('#instTipX').addEventListener('click', () => { tipEl.hidden = true; });
+    $('#instTipGo').addEventListener('click', () => { tipEl.hidden = true; btn.click(); });
+    show(); window.__inst = { how: how, alone: alone, tip: tip };
   })();
   /* scenery photo mode: every button steps aside so only the view is left; the picture on screen can be saved or shared */
   let shotReq = false;
