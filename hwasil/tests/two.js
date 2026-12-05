@@ -27,7 +27,8 @@ const ck = (pg, sel) => pg.evaluate(q => document.querySelector(q).click(), sel)
   let w = false;
   await B.waitForTimeout(2500);
   for (let k = 0; k < 4 && !w; k++) {                       /* B may have to walk over to the easel first; the tap is aimed afresh each time */
-    const xy = await B.evaluate(i => window.__hw.easelXY(i), eIdx); if (xy && xy.ok) await B.mouse.click(xy.x, xy.y);
+    await B.evaluate(i => { const h = window.__hw, e = h.easels[i].pos; h.setYaw(Math.atan2(e.x - h.pos.x, e.z - h.pos.z) + Math.PI); h.setPitch(0.2); }, eIdx); await B.waitForTimeout(1500);   /* B turns to face the easel: its camera need not point the way A's did */
+    const xy = await B.evaluate(i => window.__hw.easelXY(i), eIdx); if (xy && xy.ok && xy.x > 5 && xy.x < 385 && xy.y > 60 && xy.y < 700) await B.mouse.click(xy.x, xy.y);
     w = await until(B, () => !document.querySelector('#watch').hidden, null, 25); }
   check(w, 'B taps the occupied easel and the watch view opens');
   await B.waitForTimeout(1500);
