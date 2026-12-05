@@ -1,0 +1,372 @@
+</style>
+</head>
+<body>
+
+<div id="stage"></div>
+
+<div id="hud">
+  <div class="row">
+    <button class="chip" id="online" type="button">나 혼자 있는 중</button>
+  </div>
+  <div id="moreMenu" hidden>
+    <button class="chip" id="fameBtn" type="button">🏆 명예의 전당</button>
+    <button class="chip" id="funBtn" type="button">📖 관람 도감</button>
+    <button class="chip" id="collabBtn" type="button">🤝 합작 액자</button>
+    <button class="chip" id="cleanBtn" type="button">📷 풍경 사진 모드</button>
+    <button class="chip" id="sceneBtn" type="button">🎬 명소 한 바퀴</button>
+    <button class="chip" id="fwBtn" type="button">🎆 불꽃놀이 쏘기</button>
+    <button class="chip" id="timeQuick" type="button">🌗 낮·밤 바꾸기</button>
+    <button class="chip" id="wxQuick" type="button">☔ 날씨 바꾸기</button>
+    <button class="chip" id="musicBtn" type="button" aria-label="음악 켜고 끄기">🎵 음악</button>
+    <button class="chip" id="moreSug" type="button">📮 건의함</button>
+    <button class="chip" id="instBtn" type="button">📲 앱으로 설치</button>
+  </div>
+  <nav id="bottomBar" aria-label="메뉴">
+    <button class="chip" id="worksBtn" type="button">내 그림 <b id="worksCount">0</b></button>
+    <button class="chip" id="placesBtn" type="button">장소 이동</button>
+    <button class="chip" id="dressBtn" type="button">꾸미기</button>
+    <button class="chip" id="emoteBtn" type="button">표현</button>
+    <button class="chip" id="moreBtn" type="button" aria-expanded="false">⋯ 더보기</button>
+  </nav>
+  <div class="row" id="hangRow" hidden><button class="chip" id="hangBanner" type="button"></button></div>
+  <div class="row" id="emoteBar" hidden></div>
+  <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+  <button class="sitBtn" id="sitBtn" type="button" hidden>앉아서 그리기</button>
+  <button class="sitBtn" id="viewBtn" type="button" hidden>작품 크게 보기</button>
+  <button class="sitBtn" id="photoBtn" type="button" hidden>📸 사진 찍기</button>
+  <div id="sceneBar" hidden><div id="sceneCap"></div><button type="button" id="sceneWalk" hidden></button><div class="row"><button type="button" id="scenePrev">◀ 이전</button><button type="button" id="sceneStop">⏹ 그만 보기</button><button type="button" id="sceneNext">다음 ▶</button></div></div>
+  <div id="cleanBar" hidden><button type="button" id="cleanShot">📷 저장</button><button type="button" id="cleanExit">✕ 나가기</button></div>
+  <div id="swimBar" hidden><span class="swInfo" id="swInfo">🌊 수영 중</span><span class="swDepth" id="swDepth" title="수심"><i></i></span><button type="button" id="swDive"></button><button type="button" id="swUp"></button><button type="button" id="swGear"></button><button type="button" id="swBoat"></button></div>
+  <button class="sitBtn" id="actDots" type="button" hidden aria-label="할 수 있는 일 보기">⋯</button>
+  <button class="sitBtn" id="diveBtn" type="button" hidden>🤿 잠수하기</button>
+  <button class="sitBtn" id="upBtn" type="button" hidden>⬆ 물 위로</button>
+  <button class="sitBtn" id="boatBtn" type="button" hidden>⛵ 보트 타기</button>
+  <div id="diveKeys" hidden><button type="button" id="diveUp" aria-label="위로 떠오르기">▲</button><button type="button" id="diveDn" aria-label="아래로 가라앉기">▼</button></div>
+  <button class="sitBtn" id="swimGearBtn" type="button" hidden>🛟 수영 장비</button>
+  <div id="uwTint" hidden></div>
+  <div id="photoCount" hidden></div><div id="photoFlash" hidden></div>
+  <div id="photoView" hidden>
+    <div class="pvBox"><img id="photoImg" alt="내가 찍은 사진"><div class="pvRow">
+      <button class="btn" id="photoSave" type="button">💾 저장하기</button><button class="btn" id="photoShare" type="button">📤 공유</button>
+      <button class="btn" id="photoRetake" type="button">🔁 다시 찍기</button><button class="btn" id="photoClose" type="button">닫기</button></div></div>
+  </div>
+  <button class="sitBtn" id="tourBtn" type="button" hidden>🚶 15점 코스 걷기</button>
+  <div id="rightCol">
+    <div id="topRight">
+      <div class="chip" id="timeGauge" aria-label="접속 시간"><span id="timeTxt">누적 0분</span><i><b id="timeBar"></b></i></div>
+      <button class="chip" id="gearBtn" type="button" aria-label="설정">⚙️</button>
+    </div>
+    <canvas id="miniMap" width="208" height="208" aria-label="미니맵: 누르면 큰 지도"></canvas>
+    <div id="rankBox" hidden></div>
+  </div>
+  <div id="inspectBar" hidden>
+    <div class="isText"><b id="isTitle"></b><span id="isHint">손가락으로 끌어서 돌려 보세요 · 두 손가락으로 크게·작게</span></div>
+    <div class="isBtns"><button class="btn" id="isInfo" type="button">설명 듣기</button><button class="btn primary" id="isClose" type="button">닫기</button></div>
+  </div>
+  <div class="joy" id="joy" aria-label="이동 조이스틱"><div class="knob" id="knob"></div></div>
+</div>
+
+<div id="pad" hidden>
+  <div class="padTop">
+    <button class="btn" id="padClose" type="button">닫기</button>
+    <input id="padTitle" type="text" maxlength="24" autocomplete="off" placeholder="그림 제목" aria-label="그림 제목">
+    <button class="btn primary" id="padSave" type="button">저장</button>
+  </div>
+  <div class="padView" id="padView" aria-label="풍경 둘러보기"><span class="lookHint" id="lookHint">끌어서 둘러보기 · 두 번 누르면 처음 방향</span></div>
+  <div class="padFullBar"><button class="btn" id="padFullUndo" type="button">되돌리기</button><button class="btn" id="padFullExit" type="button">↙ 작게</button></div>
+  <div class="padMain" id="padMain">
+  <div class="padStatus" id="padStatus" role="status" aria-live="polite"></div>
+  <div class="padBoard" id="padBoard"><canvas id="padCanvas" aria-label="그림판"></canvas><canvas id="refCanvas" class="refCanvas" hidden aria-hidden="true"></canvas><div class="sizeFloat" id="sizeFloat" hidden aria-hidden="true"><i></i><b></b></div><div class="heartLayer" id="padHearts"></div><div class="likeBadge" id="padLikes" hidden>♥ 0</div></div>
+  <div class="padFoldRow"><button class="btn" id="padFold" type="button" aria-expanded="true">도구 접기 ▾</button><button class="btn" id="padFull" type="button">⛶ 크게 그리기</button></div>
+  <div class="padTools">
+    <button class="btn" id="zoomReset" type="button" hidden>🔍 원래 크기</button>
+    <button class="btn" id="padOptsBtn" type="button" aria-expanded="false">종이·풍경 ▾</button>
+    <div class="seg" id="paperSeg" role="group" aria-label="종이 모양">
+      <button type="button" data-paper="land">가로</button>
+      <button type="button" data-paper="port">세로</button>
+      <button type="button" data-paper="sq">정사각</button>
+    </div>
+    <div class="seg" id="viewSeg" role="group" aria-label="풍경 보기" hidden>
+      <button type="button" data-view="off">풍경 끔</button>
+      <button type="button" data-view="split">풍경 위</button>
+      <button type="button" data-view="ghost">겹쳐 보기</button>
+    </div>
+    <label class="size" id="ghostWrap" for="padGhost" hidden>종이 <input id="padGhost" type="range" min="25" max="95" value="60"></label>
+    <div class="seg" id="tools" role="group" aria-label="도구">
+      <button type="button" data-tool="p" class="on">연필</button>
+      <button type="button" data-tool="b">붓</button>
+      <button type="button" data-tool="e">지우개</button>
+      <button type="button" data-tool="f">페인트통</button>
+    </div>
+    <label class="size" for="padSize">굵기 <span class="sizeMini" aria-hidden="true"><i id="sizeMini"></i></span> <input id="padSize" type="range" min="2" max="60" value="6"></label>
+    <button class="btn" id="padUndo" type="button">되돌리기</button>
+    <button class="btn" id="padClear" type="button">전체 지우기</button>
+    <div class="refRow" id="refRow">
+      <button class="btn primary" id="refNear" type="button" hidden></button>
+      <button class="btn" id="refBtn" type="button">따라 그리기</button>
+      <input id="refFile" type="file" accept="image/*" hidden>
+      <span class="refCtl" id="refCtl" hidden>
+        <span class="seg" id="refMode" role="group" aria-label="참고 그림 모양"><button type="button" data-m="img" class="on">원본</button><button type="button" data-m="edge">윤곽선</button></span>
+        <label class="size" for="refOp">투명도 <input id="refOp" type="range" min="10" max="90" value="40"></label>
+        <label class="size" for="refScale">크기 <input id="refScale" type="range" min="40" max="300" value="100"></label>
+        <button class="btn" id="refMove" type="button">옮기기</button>
+        <button class="btn" id="refScore" type="button">⭐ 점수</button>
+        <button class="btn" id="refOff" type="button">끄기</button>
+      </span>
+    </div>
+  </div>
+  <div class="swatches" id="swatches" role="group" aria-label="색"></div>
+  </div>
+</div>
+
+<div id="watch" hidden>
+  <div class="padTop">
+    <button class="btn" id="watchClose" type="button">닫기</button>
+    <div class="watchTitle" id="watchTitle">그림 구경</div>
+    <button class="btn primary" id="watchLike" type="button" aria-label="좋아요 보내기">♥ 좋아요</button>
+  </div>
+  <div class="padStatus" id="watchStatus" role="status" aria-live="polite"></div>
+  <div class="padBoard" id="watchBoard"><canvas id="watchCanvas" aria-label="구경 중인 그림"></canvas><div class="heartLayer" id="watchHearts"></div></div>
+</div>
+
+<div id="works" hidden>
+  <div class="sheet" role="dialog" aria-label="내 그림">
+    <div class="sheetHead"><h2>내 그림</h2><button class="btn" id="worksClose" type="button">닫기</button></div>
+    <p class="empty" id="worksEmpty" hidden>아직 저장한 그림이 없어요. 이젤 앞에 앉아서 첫 그림을 그려 보세요.</p>
+    <div id="worksGrid"></div>
+  </div>
+</div>
+
+<div id="areaBanner" hidden role="status" aria-live="polite"><b id="areaName"></b><small id="areaNote"></small></div>
+
+<div id="exAsk" hidden role="dialog" aria-label="전시하기">
+  <div class="card">
+    <div id="exAskText"></div>
+    <p class="empty" id="exAskNote"></p>
+    <div class="row2" id="exAskBtns"></div>
+  </div>
+</div>
+
+<div id="evUp" hidden role="dialog" aria-label="이벤트존 작품 올리기">
+  <div class="card">
+    <h3>🎁 이벤트존 · 내 그림 걸기</h3>
+    <p class="evNote" id="evNote"><b>@dotori_museum</b> 을 팔로우하고, 올린 뒤 인스타에 인증하면 릴스에 소개돼요.<br>사진은 JPG·PNG, 5MB 이하 · 한 사람당 1점이에요.</p>
+    <input id="evFile" type="file" accept="image/jpeg,image/png" hidden>
+    <button class="btn" id="evPick" type="button">📷 사진 고르기</button>
+    <canvas id="evPrev" hidden></canvas>
+    <label>작품 제목<input id="evTitle" type="text" maxlength="14" placeholder="예: 우리 집 고양이" autocomplete="off"></label>
+    <label>작가 이름 (인스타 아이디로 적어 주세요)<input id="evArtist" type="text" maxlength="20" placeholder="@내인스타아이디" autocomplete="off" autocapitalize="none"></label>
+    <p class="evMsg" id="evMsg" role="alert"></p>
+    <div class="row2"><button class="btn primary" id="evGo" type="button" disabled>액자에 걸기</button><button class="btn" id="evClose" type="button">닫기</button></div>
+  </div>
+</div>
+
+<div id="viewer" hidden role="dialog" aria-label="작품 보기">
+  <canvas id="viewerCanvas"></canvas>
+  <div id="viewerCap"></div>
+  <div class="rxBar" id="rxBarV"></div>
+  <div id="viewerAct"></div>
+  <button class="btn" id="viewerClose" type="button">닫기</button>
+</div>
+
+<div id="art" hidden role="dialog" aria-label="명화 보기">
+  <div class="artWrap" id="artWrap"><img id="artImg" alt="" draggable="false"><p class="artNone" id="artNone" hidden></p></div>
+  <div class="artInfo">
+    <h2 id="artTitle"></h2>
+    <p class="artMeta" id="artMeta"></p>
+    <p class="artText" id="artText"></p>
+    <div class="artQuiz" id="artQuiz" hidden></div>
+    <div class="artBtns" id="artFun"><button class="btn" id="artQuizBtn" type="button" hidden>❓ 퀴즈 풀기</button><button class="btn" id="artTrace" type="button" hidden>✏️ 따라 그리기</button></div>
+    <div class="rxBar" id="rxBarA"></div>
+    <div class="artBtns"><button class="btn primary" id="artSpeak" type="button">🔊 도슨트 듣기</button><button class="btn" id="artZoomOff" type="button" hidden>원래 크기</button><button class="btn" id="artClose" type="button">닫기</button></div>
+  </div>
+</div>
+
+<div id="rooms" hidden>
+  <div class="sheet" role="dialog" aria-label="화실 고르기">
+    <div class="sheetHead"><h2>화실 고르기</h2><button class="btn" id="roomsClose" type="button">닫기</button></div>
+    <div id="roomsList"></div>
+    <p class="empty" id="roomsDiag"></p>
+  </div>
+</div>
+
+<div id="teleFx"></div>
+<div id="settings" hidden>
+  <div class="sheet" role="dialog" aria-label="설정">
+    <div class="sheetHead"><h2>⚙️ 설정</h2><button class="btn" id="settingsClose" type="button">닫기</button></div>
+    <h3>화면과 소리</h3>
+    <details id="tBox" open>
+      <summary>시간과 날씨</summary>
+      <p class="empty">하늘은 시계에 맞춰 낮, 노을, 밤으로 돌아요(30분에 한 바퀴). 모두 같은 하늘을 봐요. 날씨는 늘 맑음이고, 비·눈·안개는 직접 고르면 이 화면에서만 나와요.</p>
+      <div class="dressRow"><div class="lab">시간</div><div class="seg" id="tSeg" role="group" aria-label="시간"><button type="button" data-t="auto">자동</button><button type="button" data-t="day">낮</button><button type="button" data-t="sunset">노을</button><button type="button" data-t="night">밤</button></div></div>
+      <div class="dressRow"><div class="lab">날씨</div><div class="seg" id="wSeg" role="group" aria-label="날씨"><button type="button" data-w="auto">자동</button><button type="button" data-w="clear">맑음</button><button type="button" data-w="rain">비</button><button type="button" data-w="snow">눈</button><button type="button" data-w="fog">안개</button></div></div>
+    </details>
+    <details id="mBox">
+      <summary>음악</summary>
+      <p class="empty">잔잔한 힐링 음악이 흘러요. 화실, 전시관, 야외마다 분위기가 조금씩 달라요. 소리는 위쪽 🎵 버튼으로 켜고 끌 수 있어요.</p>
+      <input id="volRange" type="range" min="0" max="100" step="1" aria-label="음악 크기">
+    </details>
+    <details id="qBox">
+      <summary>그래픽 품질</summary>
+      <p class="empty">화면이 느리거나 폰이 뜨거워지면 '낮음'으로 바꿔 보세요. 그림자와 장식(풀, 나비, 꽃가루)이 줄어들어요. 바꾸면 화면을 다시 불러와요.</p>
+      <div class="seg" id="qSeg" role="group" aria-label="그래픽 품질"><button type="button" data-q="hi">높음</button><button type="button" data-q="mid">중간</button><button type="button" data-q="lo">낮음</button></div>
+    </details>
+    <h3>접속 기록</h3>
+    <div id="playStats"></div>
+    <h3>이 기기의 화면 속도</h3>
+    <p class="empty">장소마다 1초에 몇 장을 그리는지(30 이상이면 부드러워요). 돌아다닌 곳만 나와요.</p>
+    <div id="perfBox"></div>
+    <button class="btn" id="perfCopy" type="button">속도 기록 복사</button> <button class="btn" id="perfClear" type="button">기록 지우기</button>
+    <h3>화면에 보이기</h3>
+    <p class="empty">끄면 그 자리는 닫히고 나머지가 다시 줄 맞춰 정리돼요.</p>
+    <div id="uiToggles"></div>
+    <button class="btn" id="uiReset" type="button">모두 다시 켜기</button>
+    <h3>내 정보</h3>
+    <details id="nameBox">
+      <summary>내 화가 이름 바꾸기</summary>
+      <label class="field" for="renameInput">새 이름
+        <span class="nameRow"><input id="renameInput" type="text" maxlength="10" autocomplete="off" placeholder="10자까지"><button class="btn" id="renameDice" type="button" aria-label="이름 랜덤으로 바꾸기">🎲</button></span>
+      </label>
+      <button class="btn primary" id="renameBtn" type="button">이름 바꾸기</button>
+      <p class="empty" id="renameMsg" hidden></p>
+    </details>
+    <details id="keyBox">
+      <summary>다른 기기로 옮기기</summary>
+      <p class="empty">내 그림은 이 기기의 '열쇠'로 찾아요. 열쇠를 복사해 두었다가 다른 기기에서 붙여넣으면 같은 그림 목록이 열려요. 열쇠를 아는 사람은 내 그림을 지울 수도 있으니 아무에게나 보여 주지 마세요.</p>
+      <button class="btn" id="keyCopy" type="button">내 열쇠 복사</button>
+      <input id="keyShow" type="text" readonly hidden aria-label="내 열쇠">
+      <label class="field" for="keyInput">다른 기기의 열쇠 붙여넣기
+        <input id="keyInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx-…">
+      </label>
+      <button class="btn primary" id="keyApply" type="button">이 열쇠로 바꾸기</button>
+      <button class="btn" id="keyMerge" type="button">작품 합치기 (이 열쇠 그림을 지금 열쇠로)</button>
+      <p class="empty" id="keyMsg" hidden></p>
+    </details>
+    <h3>관리자</h3>
+    <details id="adBox">
+      <summary>관리자</summary>
+      <p class="empty" id="adNote">관리자 비밀번호를 넣으면, 이 기기에서 부적절한 작품을 내릴 수 있어요.</p>
+      <span class="nameRow" id="adRow"><input id="adPw" type="password" autocomplete="off" placeholder="관리자 비밀번호"><button class="btn" id="adGo" type="button">켜기</button></span>
+      <p class="empty" id="adMsg" hidden></p>
+      <button class="btn" id="adOff" type="button" hidden>관리자 끄기</button>
+      <button class="btn" id="adVault" type="button" hidden>내린 작품 보관함</button>
+      <button class="btn" id="adSug" type="button" hidden>📮 건의 보기</button>
+      <div id="adList" hidden></div>
+    </details>
+    <button class="btn" id="settingsSug" type="button">📮 건의함</button>
+  </div>
+</div>
+<div id="suggest" hidden>
+  <div class="sheet" role="dialog" aria-label="건의함">
+    <div class="sheetHead"><h2>📮 건의함</h2><button class="btn" id="suggestClose" type="button">닫기</button></div>
+    <p class="empty">불편한 점이나 바라는 점을 적어 주세요. 운영자만 읽고, 답변도 보낸 사람에게만 보여요.</p>
+    <textarea id="suggestText" maxlength="500" placeholder="여기에 적어 주세요 (500자까지)"></textarea>
+    <div id="suggestFoot"><span id="suggestCount">0 / 500</span><button class="btn primary" id="suggestSend" type="button">보내기</button></div>
+    <p class="empty" id="suggestMsg" hidden></p>
+    <div id="suggestMine" hidden><h3>내 건의와 답변</h3><div id="suggestMineList"></div></div>
+  </div>
+</div>
+<div id="instTip" hidden><img src="icon-192.png" alt=""><span>홈 화면에 추가하면 앱처럼 바로 열려요</span><button id="instTipGo" type="button">설치</button><button id="instTipX" type="button" aria-label="닫기">✕</button></div>
+<div id="firstCard" hidden><button id="firstX" type="button" aria-label="닫기">✕</button><b>처음 왔나요? 세 가지만 해봐요</b><ol><li data-k="see">명화 하나 눌러서 구경하기</li><li data-k="draw">이젤에 앉아 그림 그리기</li><li data-k="hang">내 그림을 빈 액자에 걸기</li></ol></div>
+<div id="instHow" hidden><div class="sheet" role="dialog" aria-label="앱으로 설치"><img src="icon-192.png" alt=""><h2>앱으로 설치하기</h2><div id="instBody"></div><button class="btn primary" id="instOk" type="button">알겠어요</button></div></div>
+<div id="quitAsk" hidden><div class="sheet" role="alertdialog" aria-label="나가기 확인"><h2>도토리 미술관을 나갈까요?</h2><p>뒤로가기를 한 번 더 누르거나 「나가기」를 누르면 종료돼요.</p><div class="quitRow"><button class="btn primary" id="quitStay" type="button">계속 놀기</button><button class="btn" id="quitGo" type="button">나가기</button></div></div></div>
+<div id="places" hidden>
+  <div class="sheet" role="dialog" aria-label="장소 이동">
+    <div class="sheetHead"><h2>장소 이동</h2><button class="btn" id="placesClose" type="button">닫기</button></div>
+    <div id="placesTabs"></div>
+    <label id="walkOpt"><input type="checkbox" id="walkChk"> 걸어서 가기 (끄면 ✨ 순간이동)</label>
+    <div id="mapZoom" hidden><button class="btn" id="mapOut" type="button" aria-label="지도 축소">－</button><span id="mapZoomV">×1</span><button class="btn" id="mapIn" type="button" aria-label="지도 확대">＋</button><button class="btn" id="mapAll" type="button">전체</button><button class="btn" id="mapMe" type="button">📍 내 위치</button><span id="mapKey"><i style="background:#8a4a47"></i>전시 <i style="background:#3f7a4f"></i>야외 <i style="background:#3b6fb6"></i>화실·홀</span></div>
+    <canvas id="placesMap" hidden></canvas>
+    <div id="evPin"></div>
+    <div id="placesList"></div>
+    <button class="btn" id="suggestOpen" type="button">📮 건의함</button>
+  </div>
+</div>
+
+<div id="fame" hidden>
+  <div class="sheet" role="dialog" aria-label="명예의 전당">
+    <div class="sheetHead"><h2>🏆 명예의 전당</h2><button class="btn" id="fameClose" type="button">닫기</button></div>
+    <div id="fameTabs"></div>
+    <p id="fameNote">반응을 많이 받은 순서예요. 「보러 가기」를 누르면 작품 앞까지 걸어가요.</p>
+    <div id="fameList"></div>
+  </div>
+</div>
+
+<div id="fun" hidden>
+  <div class="sheet" role="dialog" aria-label="관람 도감">
+    <div class="sheetHead"><h2>📖 관람 도감</h2><button class="btn" id="funClose" type="button">닫기</button></div>
+    <div id="funBody"></div>
+  </div>
+</div>
+
+<div id="collab" hidden>
+  <div class="sheet" role="dialog" aria-label="합작 액자">
+    <div class="sheetHead"><h2>🤝 합작 액자</h2><button class="btn" id="collabClose" type="button">닫기</button></div>
+    <div id="collabBody"></div>
+  </div>
+</div>
+
+<div id="crop" hidden>
+  <div class="sheet" role="dialog" aria-label="전시용 자르기">
+    <div class="sheetHead"><h2>전시용으로 자르기</h2><button class="btn" id="cropClose" type="button">닫기</button></div>
+    <p class="empty">모양을 고르고 그림 위를 끌어서 자를 곳을 맞춰요. 원본은 그대로 남고, 액자에 걸리는 모습만 바뀌어요.</p>
+    <div class="seg" id="cropSeg" role="group" aria-label="자르는 모양">
+      <button type="button" data-r="0" class="on">원본</button><button type="button" data-r="1.3333">가로</button><button type="button" data-r="0.75">세로</button><button type="button" data-r="1">정사각</button>
+    </div>
+    <canvas id="cropCv" aria-label="자를 곳 고르기"></canvas>
+    <label class="size" for="cropZoom">크기 <input id="cropZoom" type="range" min="30" max="100" value="100"></label>
+    <div class="acts"><button class="btn primary" id="cropOk" type="button">이대로 자르기</button><button class="btn" id="cropReset" type="button">자르기 없애기</button></div>
+    <p class="empty" id="cropMsg" hidden></p>
+  </div>
+</div>
+
+<div id="hang" hidden>
+  <div class="sheet" role="dialog" aria-label="작품 걸기">
+    <div class="sheetHead"><h2>어떤 그림을 걸까요?</h2><button class="btn" id="hangClose" type="button">닫기</button></div>
+    <p class="empty" id="hangName"></p>
+    <div id="hangList"></div>
+  </div>
+</div>
+
+<div id="dress" hidden>
+  <div class="sheet" role="dialog" aria-label="캐릭터 꾸미기">
+    <div class="sheetHead"><h2>캐릭터 꾸미기</h2><button class="btn primary" id="dressClose" type="button">완료</button></div>
+    <div class="dressBody">
+      <canvas id="dressCanvas" width="320" height="400" aria-label="내 캐릭터 미리보기"></canvas>
+      <div id="dressRows"></div>
+    </div>
+    <div class="dressFoot"><button class="btn" id="dressRandom" type="button">🎲 랜덤으로 바꾸기</button></div>
+  </div>
+</div>
+
+<div id="intro">
+  <div class="card">
+    <h1>🌰 도토리 미술관</h1>
+    <p>작은 도토리가 되어 걸어 다니며 명화를 구경하는 미술관이에요. 정면의 큰 문으로 가면 명화가 걸린 대회랑이 나와요.</p>
+    <details id="howBox"><summary>조작법 보기</summary>
+    <ul>
+      <li>왼쪽 아래 조이스틱으로 걷고, 화면을 끌어서 돌려 보세요 (두 손가락으로 확대/축소)</li>
+      <li>정면의 큰 문으로 가면 명화 대회랑이에요. 작품 앞에서 '작품 이야기 듣기'를 눌러 보세요</li>
+      <li>이젤 앞에 앉으면 그림판이 열려요. 그린 그림은 '전시하기'로 신진 작가관에 걸 수 있어요</li>
+      <li>위쪽 '장소 이동'을 누르면 원하는 곳까지 걸어서 데려다줘요</li>
+    </ul>
+    </details>
+    <label class="field" for="codeInput" id="codeField">입장 코드
+      <input id="codeInput" type="text" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="초대받은 코드">
+    </label>
+    <p id="codeMsg" hidden></p>
+    <label class="field" for="nameInput">화가 이름
+      <span class="nameRow"><input id="nameInput" type="text" maxlength="10" autocomplete="off" placeholder="10자까지"><button class="btn" id="nameDice" type="button" aria-label="이름 랜덤으로 바꾸기">🎲</button></span>
+    </label>
+    <button class="btn" id="introDress" type="button" style="width:100%;margin-bottom:10px">🎨 내 캐릭터 꾸미기</button>
+    <button class="btn go" id="startBtn" type="button">입장하기</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="backend.js"></script>
+<script src="catalog.js"></script>
+<script src="quiz.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script>

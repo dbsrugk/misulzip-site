@@ -1,5 +1,19 @@
 # 도토리 미술관 (옛 이름: 작은 화실, 폴더 hwasil) — 이어서 작업하기 (v9)
 
+## 2026-12-05 갱신 ② — 파일 구조가 바뀌었습니다 (꼭 읽기)
+- **`index.html`은 이제 직접 고치지 않습니다.** `src/`의 조각 47개를 순서대로 이어 붙인 결과물입니다(순서는 `src/parts.json`). 조각을 고친 뒤 `node hwasil/build.js`를 돌려 `index.html`을 다시 만듭니다. `node hwasil/build.js --check`는 둘이 맞는지만 확인합니다(`tests/run.sh`가 맨 먼저 돌림).
+- 이어 붙이기만 하고 아무것도 바꾸지 않습니다. 나누던 날 결과물이 이전 `index.html`과 바이트 단위로 같음을 확인했습니다. 배포 방식·속도·동작은 그대로입니다.
+- 조각: `head.html`(머리말) · `style.css`(스타일 전부) · `body.html`(화면 뼈대) · `js/01…43-*.js`(스크립트) · `tail.html`.
+- **`src/js/`의 조각들은 하나의 큰 함수를 순서대로 자른 것**이라 변수를 전부 공유하고, 따로 실행되지 않습니다(첫 조각이 함수를 열고 마지막 조각이 닫음). 조각 사이 순서를 바꾸면 실행 순서가 바뀝니다.
+- 파일 이름은 그 조각의 첫 머리 주석에서 땄습니다. 이름과 다른 곳에 들어 있는 것들:
+  - 코스 걷기(`__vt`), 화가의 집 이젤·액자 묶음(kit), 밤에 어두워지는 처리 → `34-night-scenery.js`
+  - 명소 한 바퀴(`SCN`), 사진 모드, 설정, 앱 설치(`#instBtn`, `#instTip`), 불꽃놀이 → `38-travel.js`
+  - 길 찾기(`findPath`), `tryMove`, 뒤로가기 확인(`backTrap`) → `17-input.js`
+  - 장소 목록(`PLACES`), 첫 접속 카드, 꽃길 정원·야외 전시 정원 → `15-outdoors.js`
+  - 건물 표(`BUILD`), 자동 외벽·지붕(`skinBuild`, `own: true`면 지붕 생략) → `02-halls.js`
+- 테스트 도구(`tests/lib.js`)는 여전히 `index.html`을 읽습니다. 조각만 고치고 build를 안 돌리면 테스트는 옛 화면을 봅니다.
+- 테스트 훅 추가: `__hw.view(ex,ey,ez,tx,ty,tz)`(아무 시점에서 한 장), `builds()`, `placeList()`, `findPath`, `simWalk`, `walkable`, `colliders`. 새 테스트: `scenewalk.js`, `walkpath.js`, `install.js`.
+
 ## 한 줄 요약
 "작은 도토리가 되어 걸어 다니며 명화를 구경하는 3D 온라인 미술관 + 친구들과 함께 그리는 곳". 폰 우선, 지인 초대 전용.
 한국어 / 친근한 선생님 말투 / 예시 중심. 방향: **그림 그리기는 줄이고 명화 박물관(루브르풍 대회랑)을 크게, 천천히 퀄리티를 올린다.**

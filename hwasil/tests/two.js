@@ -9,8 +9,8 @@ const ck = (pg, sel) => pg.evaluate(q => document.querySelector(q).click(), sel)
   await ck(A, '#dressRows button[data-i="1"][data-v="5"]'); await ck(A, '#dressRows button[data-i="3"][data-v="4"]'); await ck(A, '#dressClose');
   const lookA = await A.evaluate(() => window.__hw.look()); await B.waitForTimeout(2500);
   check(await B.evaluate(l => Array.from(window.__hw.remotes.values()).some(r => r.look === l), lookA), "B sees A's new look: " + lookA);
-  await ck(A, '#emoteBtn'); await ck(A, '#emoteBar .emo[data-e=wave]'); await B.waitForTimeout(900);
-  check(await B.evaluate(() => Array.from(window.__hw.remotes.values()).some(r => r.av.emote && r.av.emote.id === 'wave')), "B sees A's wave emote");
+  await ck(A, '#emoteBtn'); await ck(A, '#emoteBar .emo[data-e=wave]');
+  check(await until(B, () => Array.from(window.__hw.remotes.values()).some(r => r.av.emote && r.av.emote.id === 'wave'), null, 8), "B sees A's wave emote");
   for (const P of [A, B]) await P.evaluate(() => { window.__hw.pos.x = 50; window.__hw.pos.z = 4; });   /* the easels stand in the atelier hut now: both walk to its front */
   await A.waitForTimeout(5000);
   await B.waitForTimeout(0); let tapped = false;                                          /* both start at the same spot, so the same easel is in view for both */
@@ -26,7 +26,9 @@ const ck = (pg, sel) => pg.evaluate(q => document.querySelector(q).click(), sel)
   await A.mouse.move(box.x + box.w * 0.2, box.y + box.h * 0.3); await A.mouse.down(); await A.mouse.move(box.x + box.w * 0.8, box.y + box.h * 0.7, { steps: 12 }); await A.mouse.up(); await A.waitForTimeout(1200);
   let w = false;
   await B.waitForTimeout(2500);
-  { const xy = await B.evaluate(i => window.__hw.easelXY(i), eIdx); await B.mouse.click(xy.x, xy.y); await B.waitForTimeout(400); w = await vis(B, '#watch'); }
+  for (let k = 0; k < 4 && !w; k++) {                       /* B may have to walk over to the easel first; the tap is aimed afresh each time */
+    const xy = await B.evaluate(i => window.__hw.easelXY(i), eIdx); if (xy && xy.ok) await B.mouse.click(xy.x, xy.y);
+    w = await until(B, () => !document.querySelector('#watch').hidden, null, 25); }
   check(w, 'B taps the occupied easel and the watch view opens');
   await B.waitForTimeout(1500);
   const ink = w ? await B.evaluate(() => { const c = document.querySelector('#watchCanvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 90 && d[i + 1] < 90 && d[i + 2] < 90) n++; return n; }) : 0;
