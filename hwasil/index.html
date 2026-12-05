@@ -5222,6 +5222,34 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
   function walkable(x, z) { for (let i = 0; i < WALK.length; i++) if (WALK[i][1](x, z)) return true; return false; }
   const walkZone = (x, z) => { for (let i = 0; i < WALK.length; i++) if (WALK[i][1](x, z)) return WALK[i][0]; return ''; };
   window.__tryMove = (a, b) => tryMove(a, b); window.__cols = () => colliders;
+  /* a way round walls and furniture, for the guided walks: A* on a half-metre grid over the stretch between the two points, then the corners that are not needed are dropped.
+     Returns the points to walk through one after the other (the last is the goal), or null when no way is found. */
+  function findPath(x0, z0, x1, z1) {
+    const S = 0.5, M = 12, bx = Math.min(x0, x1) - M, bz = Math.min(z0, z1) - M, W = Math.ceil((Math.abs(x1 - x0) + 2 * M) / S) + 1, H = Math.ceil((Math.abs(z1 - z0) + 2 * M) / S) + 1, N = W * H;
+    if (N > 90000) return null;
+    const near = colliders.filter(c => c.x > bx - 3 && c.x < bx + W * S + 3 && c.z > bz - 3 && c.z < bz + H * S + 3), fc = new Int8Array(N);
+    const okAt = (x, z) => { if (!walkable(x, z)) return false; for (let i = 0; i < near.length; i++) { const c = near[i]; if (Math.hypot(c.x - x, c.z - z) < c.r + 0.62) return false; } return true; };
+    const free = k => { if (!fc[k]) fc[k] = okAt(bx + (k % W) * S, bz + ((k / W) | 0) * S) ? 1 : 2; return fc[k] === 1; };
+    const cell = (x, z) => { const i0 = Math.round((x - bx) / S), j0 = Math.round((z - bz) / S); for (let r = 0; r < 6; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue; const i = i0 + di, j = j0 + dj; if (i >= 0 && j >= 0 && i < W && j < H && free(j * W + i)) return j * W + i; } return -1; };
+    const a = cell(x0, z0), b = cell(x1, z1); if (a < 0 || b < 0) return null;
+    const g = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), shut = new Uint8Array(N), open = [a], bi = b % W, bj = (b / W) | 0; g[a] = 0;
+    const hh = k => Math.hypot((k % W) - bi, ((k / W) | 0) - bj);
+    let found = false, guard = 0;
+    while (open.length && guard++ < 40000) {
+      let m = 0; for (let i = 1; i < open.length; i++) if (g[open[i]] + hh(open[i]) < g[open[m]] + hh(open[m])) m = i;
+      const k = open[m]; open[m] = open[open.length - 1]; open.pop(); if (shut[k]) continue; shut[k] = 1; if (k === b) { found = true; break; }
+      const ci = k % W, cj = (k / W) | 0;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const i = ci + di, j = cj + dj; if (i < 0 || j < 0 || i >= W || j >= H) continue; const q = j * W + i; if (shut[q] || !free(q)) continue;
+        if (di && dj && (!free(cj * W + i) || !free(j * W + ci))) continue;                       /* no cutting across a corner */
+        const ng = g[k] + (di && dj ? 1.414 : 1); if (ng < g[q]) { g[q] = ng; from[q] = k; open.push(q); } }
+    }
+    if (!found) return null;
+    const pts = []; for (let k = b; k >= 0; k = from[k]) pts.push({ x: bx + (k % W) * S, z: bz + ((k / W) | 0) * S }); pts.reverse();
+    const clear = (p, q) => { const d = Math.hypot(q.x - p.x, q.z - p.z), n = Math.ceil(d / 0.25); for (let i = 1; i < n; i++) { const u = i / n; if (!okAt(p.x + (q.x - p.x) * u, p.z + (q.z - p.z) * u)) return false; } return true; };
+    const out = []; let cur = { x: x0, z: z0 }, i = 0;
+    while (i < pts.length) { let j = pts.length - 1; while (j > i && !clear(cur, pts[j])) j--; out.push(pts[j]); cur = pts[j]; i = j + 1; }
+    out.push({ x: x1, z: z1 }); return out;
+  }
   function tryMove(mx, mz) {
     const ox = pos.x, oz = pos.z;
     const sk = swimAt(ox, oz); if (sk) { mx *= 1 - 0.4 * sk; mz *= 1 - 0.4 * sk; }                                                          /* the water slows me down */
@@ -5589,6 +5617,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
      so a goal in another region is reached by walking through the doors one after the other */
   function areaOf(x, z) { return x > RM.hx - 0.5 ? 'out' : z > RM.hz - 1 ? 'hall' : (z < -RM.hz + 0.5 && Math.abs(x) <= GGR + 0.5) ? 'grand' : 'studio'; }
   function walkTarget() {
+    if (goal.path) { while (goal.path.length > 1 && Math.hypot(goal.path[0].x - pos.x, goal.path[0].z - pos.z) < 0.55) goal.path.shift(); if (goal.path.length > 1) return { x: goal.path[0].x, z: goal.path[0].z, way: true }; return { x: goal.x, z: goal.z, way: false }; }   /* a guided walk follows the way found for it */
     const rp = areaOf(pos.x, pos.z), rg = areaOf(goal.x, goal.z);
     if (rp === 'grand') {                                    /* the grand gallery: straight on, or back out through the big door */
       if (rg === 'grand') {
@@ -7523,15 +7552,20 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
         Object.keys(V).forEach(nm => { const v = V[nm], L2 = v.list || slots.filter(q => q.room === v.room && q.cat);
           v.stops = L2.map(sl => { const fx = Math.sin(sl.ry), fz = Math.cos(sl.ry), k = fit(sl, fx, fz, sl.D > 6 ? 5.2 : Math.min(5.4, Math.max(3.4, sl.D * 0.7 + 1.2))), a = Math.atan2(sl.z - v.c[1], sl.x - v.c[0]) - v.a0; return { sl: sl, x: sl.x + fx * k, z: sl.z + fz * k, k: k, yaw: Math.atan2(-fx, -fz), big: sl.D > 6, a: ((a % 6.2832) + 6.2832) % 6.2832 }; })
             .sort((p, q) => (v.auto ? 0 : (q.big - p.big)) || (p.a - q.a)); });                      /* in the painters' venues the great picture first; then once round the edge from the way in */
+        /* the standing spots are looked over once more when a walk is first asked for: by then the easels and frames put up after this are in place too. A spot that something stands on
+           moves nearer to the picture, and if that does not free it, a step or two to the side; I then look at the picture from there */
+        let refitted = false; const refit = () => { if (refitted) return; refitted = true; const okAt = (x, z) => walkable(x, z) && !colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 0.62);
+          Object.keys(V).forEach(nm => V[nm].stops.forEach(s0 => { if (okAt(s0.x, s0.z)) return; const sl = s0.sl, fx = Math.sin(sl.ry), fz = Math.cos(sl.ry), ks = [s0.k, 3.2, 2.6, 2.0, 1.5].filter(k => k <= s0.k), lats = [0, 0.9, -0.9, 1.8, -1.8, 2.7, -2.7];
+            for (let a = 0; a < lats.length; a++) for (let b = 0; b < ks.length; b++) { const x = sl.x + fx * ks[b] + fz * lats[a], z = sl.z + fz * ks[b] - fx * lats[a]; if (okAt(x, z)) { s0.x = x; s0.z = z; s0.k = Math.hypot(x - sl.x, z - sl.z); s0.yaw = Math.atan2(sl.x - x, sl.z - z); return; } } })); };
         const tb = document.getElementById('tourBtn'), vt = { on: false, v: null, i: -1, wait: 0, sx: 0, sz: 0 };
         const shut = () => { if (vt.card) { vt.card = 0; if (!$('#art').hidden) $('#artClose').click(); } };
         const stop = msg => { shut(); vt.on = false; vt.wait = 0; vt.done = null; if (goal && goal.vt !== undefined) goal = null; if (vt.sv) { camWant = vt.sv.want; camPitch = vt.sv.pitch; vt.sv = null; } if (msg) toast(msg, 4000); };
-        const next = () => { shut(); vt.i++; vt.wait = 0; if (vt.i >= vt.v.stops.length) { const d = vt.done; stop('코스를 다 돌았어요 🎉'); if (d) d(); return; } const s0 = vt.v.stops[vt.i]; if (window.__vtFast) { pos.x = s0.x; pos.z = s0.z; } goal = { x: s0.x, z: s0.z, vt: vt.i, stuck: 0 }; };   /* __vtFast: the tests step from picture to picture without the walk and the reading time */
+        const next = () => { shut(); vt.i++; vt.wait = 0; if (vt.i >= vt.v.stops.length) { const d = vt.done; stop('코스를 다 돌았어요 🎉'); if (d) d(); return; } const s0 = vt.v.stops[vt.i]; if (window.__vtFast) { pos.x = s0.x; pos.z = s0.z; } goal = { x: s0.x, z: s0.z, vt: vt.i, stuck: 0 }; if (!window.__vtFast) { const pth = findPath(pos.x, pos.z, s0.x, s0.z); if (pth) goal.path = pth; } };   /* __vtFast: the tests step from picture to picture without the walk and the reading time */
         window.__vt = { busy: () => vt.on || !!V[areaShown], active: () => vt.on, i: () => vt.i, n: () => (vt.v ? vt.v.stops.length : 0), waiting: () => !!vt.wait,
-          click: () => { if (vt.on) { stop(''); return; } const v = V[areaShown]; if (!v || !v.stops.length) return; vt.on = true; vt.v = v; vt.i = -1; vt.sv = { want: camWant, pitch: camPitch }; next(); },
-          has: nm => (V[nm] ? V[nm].stops.length : 0),                                             /* the look round the sights asks whether a place has pictures to walk past, and starts that walk by name; done() is called only when the walk is finished to the end */
-          start: (nm, done) => { const v = V[nm]; if (!v || !v.stops.length) return false; if (vt.on) stop(''); vt.on = true; vt.v = v; vt.i = -1; vt.sv = { want: camWant, pitch: camPitch }; vt.done = done || null; next(); return true; },
-          arrive: i => { if (!vt.on || i !== vt.i) return; const s0 = vt.v.stops[i]; if (Math.hypot(pos.x - s0.x, pos.z - s0.z) > 1.5) { pos.x = s0.x; pos.z = s0.z; }   /* something stood in the way: step straight to the spot */
+          click: () => { if (vt.on) { stop(''); return; } refit(); const v = V[areaShown]; if (!v || !v.stops.length) return; vt.on = true; vt.v = v; vt.i = -1; vt.sv = { want: camWant, pitch: camPitch }; next(); },
+          snaps: () => vt.snaps || 0, list: () => { refit(); return Object.keys(V).map(nm => ({ name: nm, stops: V[nm].stops.map(q => ({ x: q.x, z: q.z })) })); }, has: nm => (V[nm] ? V[nm].stops.length : 0),                                             /* the look round the sights asks whether a place has pictures to walk past, and starts that walk by name; done() is called only when the walk is finished to the end */
+          start: (nm, done) => { refit(); const v = V[nm]; if (!v || !v.stops.length) return false; if (vt.on) stop(''); vt.on = true; vt.v = v; vt.i = -1; vt.sv = { want: camWant, pitch: camPitch }; vt.done = done || null; next(); return true; },
+          arrive: i => { if (!vt.on || i !== vt.i) return; const s0 = vt.v.stops[i]; if (Math.hypot(pos.x - s0.x, pos.z - s0.z) > 1.5) { pos.x = s0.x; pos.z = s0.z; vt.snaps = (vt.snaps || 0) + 1; }   /* something stood in the way after all: step straight to the spot */
             heading = s0.yaw; camWant = s0.big ? 8 : s0.k < 3.3 ? 6 : Math.min(11, Math.max(8.5, s0.sl.D * 1.2 + 4)); camAim = { yaw: s0.yaw + Math.PI, pitch: 0.17, t: 2.2 }; vt.sx = pos.x; vt.sz = pos.z; vt.wait = performance.now() + (window.__vtFast ? (window.__vtFast > 1 ? window.__vtFast : 900) : 11500); vt.card = 0;
             toast((i + 1) + ' / ' + vt.v.stops.length + ' · ' + s0.sl.cat.title, 2600);
             /* a moment to look at it on its stand, then the picture itself opens large with its story: trees, posts and lamps stand all round these venues, and the card is the one view nothing can get in front of */
@@ -8167,10 +8201,11 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
   /* a look round the sights: every few seconds the next place, the camera turning slowly; the buttons step aside as in photo mode, and at the end I am back where I started */
   const SCN = { on: false, i: -1, t: 0, back: null, list: ['야외 전시 정원', '꽃길 정원', '풍차 들판', '남쪽 꽃들판', '호숫가', '바닷가', '등대 섬', '동굴 갤러리', '수정 호수', '고흐의 노란 집', '모네의 정원', '호쿠사이 파도관', '르누아르의 무도회', '드가의 발레 무대', '쇠라의 점묘 공원', '도토리 궁', '등불 야시장', '산 전망대', '알프스 마을', '눈밭'].map(n => PLACES.find(q => q.name === n)).filter(Boolean) };
   function sceneGo(d) { const n = SCN.list.length; SCN.i = ((SCN.i + d) % n + n) % n; const pl = SCN.list[SCN.i]; snapTo(pl); SCN.t = 0; $('#sceneCap').textContent = (SCN.i + 1) + ' / ' + n + ' · ' + pl.name + ' — ' + pl.note;
-    const k = window.__vt && window.__vt.has ? window.__vt.has(pl.name) : 0, wb = $('#sceneWalk'); wb.hidden = !k; if (k) wb.textContent = '🖼️ 여기 그림 ' + k + '점 둘러보기'; }
+    const k = window.__vt && window.__vt.has ? window.__vt.has(pl.name) : 0, wb = $('#sceneWalk'); wb.hidden = !k; SCN.hold = k ? 16 : 9;   /* a sight with pictures is held longer, so that there is time to press the button */
+    if (k) wb.textContent = '🖼️ 여기 그림 ' + k + '점 둘러보기'; }
   function setScene(on, at, home) { if (on === SCN.on || (on && !SCN.list.length)) return; SCN.on = on; document.body.classList.toggle('clean', on); $('#sceneBar').hidden = !on;
     if (on) { setMenu(false); $('#moreMenu').hidden = true; goal = null; DV.lvl = 0; SCN.back = home || { x: pos.x, z: pos.z, h: heading, pitch: camPitch }; SCN.i = at === undefined ? -1 : at; sceneGo(1); } else if (SCN.back) { snapTo(SCN.back); SCN.back = null; } }
-  anim.push(dt => { if (!SCN.on) return; camYaw += dt * 0.07; SCN.t += dt; if (SCN.t > 9) sceneGo(1); });
+  anim.push(dt => { if (!SCN.on) return; camYaw += dt * 0.07; SCN.t += dt; if (SCN.t > (SCN.hold || 9)) sceneGo(1); });
   $('#sceneBtn').addEventListener('click', () => { if (started) setScene(true); });
   $('#fwBtn').addEventListener('click', () => { if (!started) return; if (indoorAt(pos.x, pos.z, 0)) { toast('🎆 불꽃놀이는 밖에서 쏠 수 있어요', 2500); return; } FWS.t = 30; FWS.src = null; myFw++; pushPresence(true); FW.forEach((f, i) => { if (f.t < 0) f.next = i * 0.6; }); $('#moreMenu').hidden = true; toast(ATM.night > 0.5 ? '🎆 불꽃놀이 시작! 하늘을 보세요' : '🎆 불꽃놀이 시작! 밤에 쏘면 더 예뻐요', 3000); });
   window.__fw = { t: () => FWS.t, vis: () => FW.filter(f => f.o.visible).length };
@@ -8178,7 +8213,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
   $('#sceneWalk').addEventListener('click', () => { const pl = SCN.list[SCN.i], at = SCN.i, home = SCN.back; if (!pl || !window.__vt) return; SCN.back = null; setScene(false);
     if (!window.__vt.start(pl.name, () => { setTimeout(() => { if (started && !SCN.on && !window.__vt.active()) { toast('명소 한 바퀴를 이어갈게요', 2500); setScene(true, at, home); } }, 2600); })) setScene(true, at - 1, home); });
   $('#sceneStop').addEventListener('click', () => setScene(false)); $('#sceneNext').addEventListener('click', () => sceneGo(1)); $('#scenePrev').addEventListener('click', () => sceneGo(-1));
-  window.__scene = { set: setScene, on: () => SCN.on, i: () => SCN.i, n: SCN.list.length, go: sceneGo };
+  window.__scene = { set: setScene, hold: () => SCN.hold || 9, on: () => SCN.on, i: () => SCN.i, n: SCN.list.length, go: sceneGo };
   $('#cleanExit').addEventListener('click', () => setClean(false));
   $('#cleanShot').addEventListener('click', () => { shotReq = true; });
   window.__clean = { set: setClean, shot: () => { shotReq = true; }, pending: () => shotReq };
