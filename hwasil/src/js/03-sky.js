@@ -95,6 +95,7 @@
       else if (!far && q.off) { q.o.visible = true; q.off = false; }
     }
   }
+  const WARM_LOW = new T.Color(0x6e5a44); const NIN_KEY = 0.5, NIN_HEMI = 0.3;
   function updateAtmosphere(dt, now) {
     const tm = atmMode.time, t0 = tm === 'day' ? 0.27 : tm === 'sunset' ? 0.55 : tm === 'night' ? 0.85 : ((Date.now() / 1000) % CYCLE) / CYCLE;
     mktK += ((typeof started !== 'undefined' && started && inMkt(pos.x, pos.z, 3) ? 1 : 0) - mktK) * Math.min(1, dt * 0.55); const mq = mktK * mktK * (3 - 2 * mktK), t = t0 + (0.85 - t0) * mq;   /* walking into the night market turns the sky to night */
@@ -111,9 +112,10 @@
     { const vg = Math.round(Math.min(1, 0.3 + 0.08 * indoorK + ATM.night * 0.3 + mq * 0.4) * 40) / 40; if (vg !== vigLast) { vigLast = vg; stageEl.style.setProperty('--vig', vg); } }   /* a soft dark edge to the picture at night, deeper in the market */
     SUN.copy(cur.dir);
     key.color.copy(cur.sc); key.intensity = cur.si * (1 - ck * 0.5) * (1 - 0.55 * mq);
-    indoorK += ((pos.x < RM.hx - 0.5 ? 1 : 0) - indoorK) * Math.min(1, dt * 3); outK += ((pos.x > RM.hx - 3 && !inGogh(pos.x, pos.z, 0) && !inHoku(pos.x, pos.z, 0) && !inHanok(pos.x, pos.z, 0) ? 1 : 0) - outK) * Math.min(1, dt * 3);
-    hemi.color.copy(cur.hs).lerp(WARM, ATM.night * indoorK * 0.95); hemi.groundColor.copy(cur.hg);
-    hemi.intensity = (cur.hi * (1 + ck * 0.08) * (1 - 0.22 * indoorK) + ATM.night * 0.38 * indoorK) * (1 - 0.42 * mq);   /* indoors a little dimmer, so the picture lights tell */ if (mq > 0.01) hemi.color.lerp(MKT_WARM, 0.35 * mq);                 /* at night the halls stay bright enough to look at the pictures */
+    indoorK += ((pos.x < RM.hx - 0.5 ? 1 : 0) - indoorK) * Math.min(1, dt * 3);
+    { const nin = ATM.night * indoorK; if (nin > 0.01) { key.color.lerp(WARM, 0.75 * nin); key.intensity *= 1 - NIN_KEY * nin; } }   /* indoors at night the cold moonlight gives way to lamplight: the rooms stay warm, and no brighter than by day */ outK += ((pos.x > RM.hx - 3 && !inGogh(pos.x, pos.z, 0) && !inHoku(pos.x, pos.z, 0) && !inHanok(pos.x, pos.z, 0) ? 1 : 0) - outK) * Math.min(1, dt * 3);
+    hemi.color.copy(cur.hs).lerp(WARM, ATM.night * indoorK * 0.95); hemi.groundColor.copy(cur.hg).lerp(WARM_LOW, 0.7 * ATM.night * indoorK);
+    hemi.intensity = (cur.hi * (1 + ck * 0.08) * (1 - 0.22 * indoorK) + ATM.night * NIN_HEMI * indoorK) * (1 - 0.42 * mq);   /* indoors a little dimmer, so the picture lights tell */ if (mq > 0.01) hemi.color.lerp(MKT_WARM, 0.35 * mq);                 /* at night the halls stay bright enough to look at the pictures */
     const nk = ATM.night, sk = nk * nk * (1 - ck * 0.8);
     starsMesh.material.opacity = sk; starsMesh.visible = sk > 0.02;
     moonSprite.material.opacity = clamp((nk - 0.5) * 2, 0, 1) * (1 - ck * 0.75); moonSprite.visible = moonSprite.material.opacity > 0.02;
