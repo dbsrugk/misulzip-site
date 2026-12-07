@@ -14,6 +14,10 @@ const { start, until, check, done } = require('./lib');
   check(await p.evaluate(() => !document.getElementById('quitAsk').hidden), 'back with nothing open asks before leaving');
   await p.click('#quitStay'); await p.waitForTimeout(300);
   check(await p.evaluate(() => document.getElementById('quitAsk').hidden), '"stay" puts the question away');
+  for (const id of ['art', 'viewer', 'photoView']) {
+    await p.evaluate(i => { document.getElementById(i).hidden = false; }, id); await p.goBack().catch(() => {}); await p.waitForTimeout(600);
+    check(await p.evaluate(i => document.getElementById(i).hidden && document.getElementById('quitAsk').hidden, id), 'back closes #' + id + ' and does not ask to leave');
+  }
 
   /* ---- the map: crowded pins gather, a gathered pin zooms in, a single pin goes there ---- */
   await p.click('#miniMap'); await p.waitForTimeout(700);
@@ -78,5 +82,9 @@ const { start, until, check, done } = require('./lib');
     await q.evaluate(() => { window.__first.mark('draw'); window.__first.mark('hang'); });
     check(await until(q, () => document.getElementById('firstCard').hidden && window.__first.state().off === 1, null, 20), 'after all three the card goes away for good');
     check(await p.evaluate(() => document.getElementById('firstCard').hidden), 'a page that did not ask for the card never shows it'); }
+  /* ---- the leave button, with nowhere to go back to: the entrance screen again ---- */
+  await p.evaluate(() => { document.querySelectorAll('body > div:not([hidden]) > .sheet').forEach(e => { if (e.parentNode.id !== 'quitAsk') e.parentNode.hidden = true; }); document.getElementById('quitAsk').hidden = false; });
+  await p.evaluate(() => document.getElementById('quitGo').click()); await p.waitForTimeout(6000);
+  check(await p.evaluate(() => { const i = document.getElementById('intro'); return !!i && !i.hidden; }).catch(() => true), '"leave" really leaves: the entrance screen (or another page) is shown');
   await t.close(); process.exit(done(t));
 })().catch(e => { console.log('ERR', e.message); process.exit(1); });

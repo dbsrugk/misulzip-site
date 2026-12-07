@@ -5166,12 +5166,22 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
   function backTrap() { try { history.pushState({ hw: 1 }, ''); } catch (e) {} }
   window.addEventListener('popstate', () => { if (!started) return; const q = $('#quitAsk');
     if (!q.hidden) return;                                                    /* back again while asked: the browser is already leaving */
+    const vis = id => { const e = $(id); return e && !e.hidden; };
+    for (const c of [['#art', '#artClose'], ['#viewer', '#viewerClose'], ['#photoView', '#photoClose'], ['#watch', '#watchClose']]) if (vis(c[0])) { $(c[1]).click(); backTrap(); return; }   /* a picture being looked at closes first */
+    if (vis('#exAsk')) { $('#exAsk').hidden = true; backTrap(); return; }
     if (pad.open) { $('#padClose').click(); backTrap(); return; }
     const open = Array.from(document.querySelectorAll('body > div:not([hidden]) > .sheet')).map(e => e.parentNode).filter(e => e.id !== 'quitAsk' && e.id !== 'intro');
     if (open.length) { const top = open[open.length - 1], b = top.querySelector('.sheetHead .btn, [id$="Close"]'); if (b) b.click(); else top.hidden = true; backTrap(); return; }
+    if (inspect) { exitInspect(); backTrap(); return; }
+    if (vis('#cleanBar')) { $('#cleanExit').click(); backTrap(); return; }
+    if (vis('#sceneBar')) { $('#sceneStop').click(); backTrap(); return; }
+    if (vis('#moreMenu')) { $('#moreMenu').hidden = true; backTrap(); return; }
+    if (vis('#emoteBar')) { $('#emoteBar').hidden = true; backTrap(); return; }
     q.hidden = false; });
   $('#quitStay').addEventListener('click', () => { $('#quitAsk').hidden = true; backTrap(); });
-  $('#quitGo').addEventListener('click', () => { history.back(); setTimeout(() => { try { window.close(); } catch (e) {} $('#quitAsk').querySelector('p').textContent = '이 창을 닫으면 종료돼요.'; }, 400); });
+  /* leaving: back to where I came from; an installed app or a fresh tab has nowhere to go back to, so there it returns to the door (the entrance screen), which also leaves the room */
+  let gone = false; window.addEventListener('pagehide', () => { gone = true; });
+  $('#quitGo').addEventListener('click', () => { history.back(); setTimeout(() => { if (gone) return; try { window.close(); } catch (e) {} setTimeout(() => { if (!gone) location.reload(); }, 300); }, 500); });
   let started = false, walkPhase = 0, walkAmp = 0, tNow = 0, myEasel = -1, mySeat = -1, curSp = 0, wdx = 0, wdz = 0, puffT = 0;
   const joy = { x: 0, y: 0 }, keys = {};
   const SPEED = 7.5; let runHinted = false;
