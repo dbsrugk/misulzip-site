@@ -163,7 +163,7 @@
       strokeCache.set(gid + ':' + ed.at, ed.strokes);
       try { await myCol_.doc(w.id).update({ exh: true, er: sl.room, es: sl.size, sl: sl.id, removed: false }); } catch (e) {}
       if (!quiet) toast(ROOM_NAME[sl.room] + '에 걸었어요! 내 자리는 다른 사람이 바꿀 수 없어요.', 5000);
-      firstMark('hang'); return 'ok';
+      juice('hang', sl.x, sl.y, sl.z); missionMark('hang'); firstMark('hang'); return 'ok';
     } catch (e) {
       const c = e && e.code;
       if (c === 'slot_taken') { try { if (window.hwasil.refresh) window.hwasil.refresh('gallery'); } catch (x) {} if (!quiet) toast('방금 다른 분이 먼저 걸었어요. 다른 빈 액자를 골라 주세요.', 6000); return 'taken'; }

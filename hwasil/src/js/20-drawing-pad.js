@@ -137,7 +137,7 @@
     vw.addEventListener('wheel', e => { look.zoom *= e.deltaY > 0 ? 1.08 : 0.92; clampLook(); e.preventDefault(); }, { passive: false });
   })();
   $('#padGhost').addEventListener('input', e => { padEl.style.setProperty('--ghost', String((Number(e.target.value) || 60) / 100)); });
-  function openPad(opts) { firstMark('draw');
+  function openPad(opts) { firstMark('draw'); missionMark('draw');
     resetJoy();
     pad.view = viewFor(opts.easel); look.yaw = 0; look.pitch = 0; look.zoom = 1; $('#lookHint').classList.remove('gone'); clearTimeout(lookHintT); lookHintT = setTimeout(() => $('#lookHint').classList.add('gone'), 6000);
     const w = opts.work;

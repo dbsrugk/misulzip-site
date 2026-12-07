@@ -45,6 +45,6 @@
     areaT -= dt; if (areaT > 0) return; areaT = 0.25;
     const nm = areaNameAt(pos.x, pos.z);
     if (nm !== areaCand) { areaCand = nm; areaStable = 0; } else areaStable += 0.25;
-    if (nm !== areaShown && (areaStable >= 0.5 || !areaShown)) { areaShown = nm; showAreaBanner(nm); funArea(nm); }                  /* settled for half a second: no flicker on a doorstep */
+    if (nm !== areaShown && (areaStable >= 0.5 || !areaShown)) { areaShown = nm; showAreaBanner(nm); funArea(nm); missionMark('area', nm); }                  /* settled for half a second: no flicker on a doorstep */
   }
 

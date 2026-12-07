@@ -1,5 +1,8 @@
   /* ---------- loop ---------- */
+  /* the feel of moving: leaning into a turn, a runner's stoop and longer stride, a squash on landing, a look about when standing idle. feel.off switches it all off (tests compare) */
+  const feel = { hPrev: 0, turn: 0, run: 0, roll: 0, land: 0, look: 0, fov: 0, off: false }; window.__feel = feel;
   function update(dt) {
+    let gsp = 0;
     tNow += dt;
     for (let i = 0; i < anim.length; i++) anim[i](dt, tNow);
     farCull(tNow);
@@ -33,7 +36,7 @@
         else if (g0.seat !== undefined) sitBench(g0.seat);
         else if (occupied(g0.idx)) openWatch(g0.idx); else sit(g0.idx);
       } else {
-        const ox = pos.x, oz = pos.z, sp = SPEED * (g0.place ? (gd > 25 ? 2.2 : 1.5) : 0.9);
+        const ox = pos.x, oz = pos.z, sp = SPEED * (g0.place ? (gd > 25 ? 2.2 : 1.5) : 0.9); gsp = sp;
         tryMove(gx / (gd || 1) * sp * dt, gz / (gd || 1) * sp * dt);
         heading += angDiff(heading, Math.atan2(gx, gz)) * Math.min(1, dt * 12);
         walkAmp = lerp(walkAmp, 1, Math.min(1, dt * 10)); walkPhase += dt * (6 + sp * 0.9);
@@ -54,10 +57,15 @@
       else { curSp = 0; walkAmp = lerp(walkAmp, 0, Math.min(1, dt * 10)); }
     }
     me.swim = BT.on >= 0 ? 0 : swimAt(pos.x, pos.z); const myGY = gY(pos.x, pos.z); diveStep(dt);
-    if (jmpV !== 0 || jmpY > 0) { jmpV -= 15 * dt; jmpY += jmpV * dt; if (jmpY <= 0) { jmpY = 0; jmpV = 0; } }
-    animateAvatar(me, walkPhase, walkAmp, tNow, myEasel >= 0, mySeat >= 0 ? (benches[mySeat >> 1].low ? 2 : 1) : BT.on >= 0 ? 1 : 0);
-    player.position.set(pos.x, (BT.on >= 0 ? BOATS[BT.on].g.position.y + 0.12 : myGY + Math.abs(Math.sin(walkPhase)) * 0.09 * walkAmp * (1 - me.swim) + DV.y) + me.lift + jmpY, pos.z);
-    player.rotation.y = heading + teleSpin; player.rotation.x = 0.11 * walkAmp + DV.tilt;
+    if (jmpV !== 0 || jmpY > 0) { jmpV -= 15 * dt; jmpY += jmpV * dt; if (jmpY <= 0) { jmpY = 0; jmpV = 0; if (!feel.off) { feel.land = 0.24; puff(pos.x + 0.25, pos.z); puff(pos.x - 0.25, pos.z); } } }
+    { const k8 = Math.min(1, dt * 8), fs = gsp || curSp;
+      feel.turn = lerp(feel.turn, angDiff(feel.hPrev, heading) / Math.max(dt, 0.004), k8); feel.hPrev = heading;
+      feel.run = lerp(feel.run, feel.off || walkAmp < 0.3 || me.swim > 0.3 ? 0 : clamp((fs / SPEED - 1.15) / 0.5, 0, 1), Math.min(1, dt * 6));
+      feel.roll = lerp(feel.roll, feel.off || me.swim > 0.3 || BT.on >= 0 ? 0 : clamp(-feel.turn * 0.045, -0.2, 0.2) * Math.min(1, walkAmp), k8);
+      feel.look = lerp(feel.look, !feel.off && aIdle > 4 && myEasel < 0 && mySeat < 0 && !goal && !me.emote ? Math.sin((aIdle - 4) * 0.8) * 0.55 : 0, Math.min(1, dt * 4)); me.headG.rotation.y = feel.look; }
+    animateAvatar(me, walkPhase, walkAmp * (1 + 0.3 * feel.run), tNow, myEasel >= 0, mySeat >= 0 ? (benches[mySeat >> 1].low ? 2 : 1) : BT.on >= 0 ? 1 : 0);
+    player.position.set(pos.x, (BT.on >= 0 ? BOATS[BT.on].g.position.y + 0.12 : myGY + Math.abs(Math.sin(walkPhase)) * (0.09 + 0.05 * feel.run) * walkAmp * (1 - me.swim) + DV.y) + me.lift + jmpY, pos.z);
+    player.rotation.y = heading + teleSpin; player.rotation.x = 0.11 * walkAmp + 0.15 * feel.run + DV.tilt; player.rotation.z = feel.roll;
     if (walkAmp > 0.6 && !player.userData.hidden) { puffT -= dt; if (puffT <= 0) { puffT = me.swim > 0.4 ? 0.3 : 0.17; if (me.swim > 0.4) ripple(pos.x, pos.z); else puff(pos.x - Math.sin(heading) * 0.2, pos.z - Math.cos(heading) * 0.2); } }
     blob.position.set(pos.x, 0.05 + Math.max(0, myGY), pos.z);
     updateAtmosphere(dt, tNow); underwaterFx(); updateLife(dt, tNow); updateGlow(dt, tNow); sunFollow(pos.x, pos.z); swayT.value = tNow;
@@ -120,7 +128,8 @@
     }
     const artist = pad.open && pad.view !== 'off' && pad.easel >= 0;
     player.visible = !artist && !inspect; blob.visible = !artist && !inspect && DV.y > -0.5 && BT.on < 0; player.userData.hidden = artist;
-    if (teleOn || teleK !== 1) { const ks = Math.max(0.001, teleK); player.scale.set(ks, 1 + (1 - ks) * 1.2, ks); if (teleK < 0.02) { player.visible = false; blob.visible = false; } } else if (player.scale.x !== 1) player.scale.set(1, 1, 1);
+    if (teleOn || teleK !== 1) { const ks = Math.max(0.001, teleK); player.scale.set(ks, 1 + (1 - ks) * 1.2, ks); if (teleK < 0.02) { player.visible = false; blob.visible = false; } } else if (feel.land > 0) { feel.land -= dt; const q = Math.sin(clamp(feel.land / 0.24, 0, 1) * Math.PI) * 0.15; player.scale.set(1 + q * 0.6, 1 - q, 1 + q * 0.6); }   /* landing from a hop: a quick squash */
+    else if (player.scale.x !== 1 || player.scale.y !== 1) player.scale.set(1, 1, 1);
     if (hiddenEasel >= 0 && (!artist || hiddenEasel !== pad.easel)) { easels[hiddenEasel].grp.visible = true; easels[hiddenEasel].ring.visible = true; hiddenEasel = -1; }
     if (artist && hiddenEasel !== pad.easel) { hiddenEasel = pad.easel; easels[hiddenEasel].grp.visible = false; easels[hiddenEasel].ring.visible = false; }   /* clear view past my own easel */
     if (artist) {                                       /* the artist's own eyes: from the seat, over the easel, towards the scenery */
@@ -178,7 +187,7 @@
     const artistView = pad.open && pad.view !== 'off' && pad.easel >= 0;
     if (!watch.open && (!pad.open || artistView)) {
       const W = window.innerWidth, H = window.innerHeight, sh = Math.round(H * 0.3), split = artistView && pad.view === 'split';
-      const vh = split ? sh : H, asp = W / vh, fov = (asp < 1 ? 64 : 52) * (artistView ? look.zoom : 1);
+      const vh = split ? sh : H, asp = W / vh, fov = (asp < 1 ? 64 : 52) * (artistView ? look.zoom : 1) + (artistView ? 0 : Math.round(feel.run * 45) / 10);   /* running opens the view a little */
       if (split) { renderer.setScissorTest(true); renderer.setViewport(0, H - sh, W, sh); renderer.setScissor(0, H - sh, W, sh); }
       else { renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); }
       if (Math.abs(camera.aspect - asp) > 1e-4 || camera.fov !== fov) { camera.aspect = asp; camera.fov = fov; camera.updateProjectionMatrix(); }

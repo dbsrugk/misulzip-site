@@ -454,6 +454,10 @@ body.padOpen #hud { visibility: hidden; }
 #firstCard li.ok::before { content: '✅'; font-size: 14px; }
 #firstX { position: absolute; right: 4px; top: 3px; border: 0; background: none; font-size: 16px; padding: 4px 6px; color: var(--ink); cursor: pointer; }
 body.clean #firstCard { visibility: hidden; }
+#msChip { position: fixed; left: 50%; translate: -50% 0; top: calc(14px + env(safe-area-inset-top, 0px)); z-index: 18; font-size: 13px; padding: 5px 9px; white-space: nowrap; }   /* in the gap of the top row, clear of the messages below it */
+#msChip[hidden] { display: none; }
+body.clean #msChip { visibility: hidden; }
+#fun .msOk { color: var(--muted); }
 #instTip { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(86px + env(safe-area-inset-bottom, 0px)); z-index: 19; width: min(92vw, 360px); background: rgba(255, 253, 247, 0.97); border: 2px solid var(--ink); border-radius: 14px; padding: 9px 10px; font-size: 14px; line-height: 1.35; box-shadow: 0 3px 0 rgba(40, 26, 12, 0.25); display: flex; align-items: center; gap: 8px; }
 #instTip[hidden] { display: none; }
 #instTip img { width: 38px; height: 38px; border-radius: 9px; flex: none; }
@@ -633,6 +637,17 @@ body.clean #instTip { visibility: hidden; }
 #diveKeys button.on { background: var(--yellow); color: #33261c; }
 #joy { background: rgba(44, 31, 22, 0.42) !important; border: 1.5px solid var(--hudLine) !important; }
 #knob { background: rgba(248, 234, 208, 0.92) !important; border: 1.5px solid rgba(51, 38, 28, 0.6) !important; }
+/* pressing a button gives a little: it sinks while the finger is on it (the `scale` property leaves any transform alone) */
+button, .chip, .btn { transition: scale 0.08s ease-out, filter 0.08s ease-out; }
+button:active, .chip:active, .btn:active { scale: 0.95; filter: brightness(0.93); }
+@media (prefers-reduced-motion: reduce) { button, .chip, .btn { transition: none; } button:active, .chip:active, .btn:active { scale: 1; } }
+#introTip { margin: 10px 0 0; min-height: 2.6em; font-size: 13px; line-height: 1.3; color: var(--muted); text-align: center; }
+/* windows and messages arrive with a small movement instead of just appearing */
+@keyframes hwIn { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
+@keyframes hwPop { 0% { opacity: 0; scale: 0.9; } 60% { opacity: 1; scale: 1.03; } 100% { scale: 1; } }
+.sheet { animation: hwIn 0.18s ease-out; }
+#toast, #instTip { animation: hwPop 0.22s ease-out; }
+@media (max-width: 359px) { #msChip { display: none; } }   /* no room for it in the top row of a very narrow phone: the album still has the card */
 </style>
 </head>
 <body>
@@ -840,6 +855,8 @@ body.clean #instTip { visibility: hidden; }
       <summary>음악</summary>
       <p class="empty">잔잔한 힐링 음악이 흘러요. 화실, 전시관, 야외마다 분위기가 조금씩 달라요. 소리는 위쪽 🎵 버튼으로 켜고 끌 수 있어요.</p>
       <input id="volRange" type="range" min="0" max="100" step="1" aria-label="음악 크기">
+      <div class="dressRow"><div class="lab">진동</div><div class="seg" id="bzSeg" role="group" aria-label="진동"><button type="button" data-b="1">켜기</button><button type="button" data-b="0">끄기</button></div></div>
+      <p class="empty">버튼을 누르거나 그림을 걸 때 폰이 짧게 떨려요(지원하는 폰만).</p>
     </details>
     <details id="qBox">
       <summary>그래픽 품질</summary>
@@ -902,6 +919,7 @@ body.clean #instTip { visibility: hidden; }
   </div>
 </div>
 <div id="instTip" hidden><img src="icon-192.png" alt=""><span>홈 화면에 추가하면 앱처럼 바로 열려요</span><button id="instTipGo" type="button">설치</button><button id="instTipX" type="button" aria-label="닫기">✕</button></div>
+<button class="chip" id="msChip" type="button" hidden>🎯 0/3</button>
 <div id="firstCard" hidden><button id="firstX" type="button" aria-label="닫기">✕</button><b>처음 왔나요? 세 가지만 해봐요</b><ol><li data-k="see">명화 하나 눌러서 구경하기</li><li data-k="draw">이젤에 앉아 그림 그리기</li><li data-k="hang">내 그림을 빈 액자에 걸기</li></ol></div>
 <div id="instHow" hidden><div class="sheet" role="dialog" aria-label="앱으로 설치"><img src="icon-192.png" alt=""><h2>앱으로 설치하기</h2><div id="instBody"></div><button class="btn primary" id="instOk" type="button">알겠어요</button></div></div>
 <div id="quitAsk" hidden><div class="sheet" role="alertdialog" aria-label="나가기 확인"><h2>도토리 미술관을 나갈까요?</h2><p>뒤로가기를 한 번 더 누르거나 「나가기」를 누르면 종료돼요.</p><div class="quitRow"><button class="btn primary" id="quitStay" type="button">계속 놀기</button><button class="btn" id="quitGo" type="button">나가기</button></div></div></div>
@@ -995,6 +1013,7 @@ body.clean #instTip { visibility: hidden; }
     </label>
     <button class="btn" id="introDress" type="button" style="width:100%;margin-bottom:10px">🎨 내 캐릭터 꾸미기</button>
     <button class="btn go" id="startBtn" type="button">입장하기</button>
+    <p id="introTip" aria-live="polite"></p>
   </div>
 </div>
 
@@ -5130,7 +5149,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
   $('#dressBtn').addEventListener('click', () => { if (started) openDress(); });
   EMOTES.forEach(em => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'emo'; b.textContent = em.icon; b.dataset.e = em.id; b.setAttribute('aria-label', em.name);
-    b.addEventListener('click', () => { if (!started || pad.open || watch.open) return; myEmote = { id: em.id, n: myEmote.n + 1 }; startEmote(me, em); pushPresence(true); $('#emoteBar').hidden = true; });
+    b.addEventListener('click', () => { if (!started || pad.open || watch.open) return; myEmote = { id: em.id, n: myEmote.n + 1 }; startEmote(me, em); missionMark('emote'); pushPresence(true); $('#emoteBar').hidden = true; });
     $('#emoteBar').appendChild(b);
   });
   $('#emoteBtn').addEventListener('click', () => { if (started) $('#emoteBar').hidden = !$('#emoteBar').hidden; });
@@ -5478,7 +5497,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     ['pointerup', 'pointercancel'].forEach(ev => wr.addEventListener(ev, e => { art.ptr.delete(e.pointerId); if (art.ptr.size < 2) art.g = null; }));
     wr.addEventListener('wheel', e => { e.preventDefault(); artZoomAbout(e.clientX, e.clientY, art.z * Math.exp(-clamp(e.deltaY, -400, 400) * 0.002)); }, { passive: false });
   }
-  function showDocent(sl) { firstMark('see');
+  function showDocent(sl) { firstMark('see'); missionMark('see', sl && sl.cat);
     const c = sl.cat; if (!c) return;
     rxSlot = sl; buildRx($('#rxBarA')); loadRx(sl);
     openArt(c);
@@ -5821,7 +5840,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     vw.addEventListener('wheel', e => { look.zoom *= e.deltaY > 0 ? 1.08 : 0.92; clampLook(); e.preventDefault(); }, { passive: false });
   })();
   $('#padGhost').addEventListener('input', e => { padEl.style.setProperty('--ghost', String((Number(e.target.value) || 60) / 100)); });
-  function openPad(opts) { firstMark('draw');
+  function openPad(opts) { firstMark('draw'); missionMark('draw');
     resetJoy();
     pad.view = viewFor(opts.easel); look.yaw = 0; look.pitch = 0; look.zoom = 1; $('#lookHint').classList.remove('gone'); clearTimeout(lookHintT); lookHintT = setTimeout(() => $('#lookHint').classList.add('gone'), 6000);
     const w = opts.work;
@@ -6237,7 +6256,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
       strokeCache.set(gid + ':' + ed.at, ed.strokes);
       try { await myCol_.doc(w.id).update({ exh: true, er: sl.room, es: sl.size, sl: sl.id, removed: false }); } catch (e) {}
       if (!quiet) toast(ROOM_NAME[sl.room] + '에 걸었어요! 내 자리는 다른 사람이 바꿀 수 없어요.', 5000);
-      firstMark('hang'); return 'ok';
+      juice('hang', sl.x, sl.y, sl.z); missionMark('hang'); firstMark('hang'); return 'ok';
     } catch (e) {
       const c = e && e.code;
       if (c === 'slot_taken') { try { if (window.hwasil.refresh) window.hwasil.refresh('gallery'); } catch (x) {} if (!quiet) toast('방금 다른 분이 먼저 걸었어요. 다른 빈 액자를 골라 주세요.', 6000); return 'taken'; }
@@ -7029,6 +7048,14 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     return {
       unlock() { if (on) start(); },                                   /* browsers only allow sound after a tap */
       toggle() { on = !on; store('hw-music', on ? '1' : '0'); if (on) start(); else apply(); return on; },
+      /* short sounds for things I do: a tap on a button, a stamp in the album, a picture hung, a goal reached */
+      ui(kind) { if (!ctx || ctx.state !== 'running' || level() <= 0) return false; const now = ctx.currentTime + 0.01; cnt.ui = (cnt.ui || 0) + 1;
+        if (kind === 'tap') tone(1150, now, 0.06, 'sine', 0.03, false);
+        else if (kind === 'stamp') { tone(150, now, 0.14, 'sine', 0.12, false); tone(1320, now + 0.07, 0.4, 'sine', 0.05, true); }
+        else if (kind === 'hang') [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, now + i * 0.075, 0.55, 'triangle', 0.065, true));
+        else if (kind === 'done') [659.25, 783.99, 1046.5, 1318.5, 1568].forEach((f, i) => tone(f, now + i * 0.09, 0.7, 'triangle', 0.06, true));
+        else tone(880, now, 0.3, 'sine', 0.045, true);
+        return true; },
       setVol(v) { vol = clamp(v, 0, 1); store('hw-vol', String(vol)); apply(); },
       get on() { return on; }, get vol() { return vol; },
       hint() { if (on && (!ctx || ctx.state !== 'running')) toast('🎵 화면을 한 번 터치하면 음악이 시작돼요', 5000); },
@@ -7045,6 +7072,15 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     r.addEventListener('input', () => { music.setVol(r.value / 100); if (!music.on && r.value > 0) { music.toggle(); paint(); } });
   })();
 
+  /* ----- the feel of pressing things: a small sound, and on a phone a short buzz (settings: 진동) ----- */
+  const buzzOn = () => store('hw-buzz') !== '0';
+  function buzz(pat) { try { if (buzzOn() && navigator.vibrate) navigator.vibrate(pat); } catch (e) {} }
+  let juiceN = 0;
+  function juice(kind, x, y, z) { juiceN++; music.ui(kind); buzz(kind === 'tap' ? 8 : kind === 'hang' || kind === 'done' ? [18, 40, 28] : 16); if (x !== undefined) sparkleAt(x, y, z); }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button, .chip, .roomRow, .sw, .emo'); if (b && !b.disabled && started) juice('tap'); }, true);
+  (function () { const paint = () => document.querySelectorAll('#bzSeg button').forEach(b => b.classList.toggle('on', (b.dataset.b === '1') === buzzOn()));
+    document.querySelectorAll('#bzSeg button').forEach(b => b.addEventListener('click', () => { store('hw-buzz', b.dataset.b); paint(); if (b.dataset.b === '1') buzz(30); })); paint(); })();
+  window.__juice = { n: () => juiceN, buzzOn: buzzOn };
   /* ---------- people in the museum: a docent in the grand gallery and visitors strolling from picture to picture ---------- */
   const npcs = []; let npcBuilt = false, docentLine = 0;
   const DOCENT_LINES = [
@@ -7146,7 +7182,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     areaT -= dt; if (areaT > 0) return; areaT = 0.25;
     const nm = areaNameAt(pos.x, pos.z);
     if (nm !== areaCand) { areaCand = nm; areaStable = 0; } else areaStable += 0.25;
-    if (nm !== areaShown && (areaStable >= 0.5 || !areaShown)) { areaShown = nm; showAreaBanner(nm); funArea(nm); }                  /* settled for half a second: no flicker on a doorstep */
+    if (nm !== areaShown && (areaStable >= 0.5 || !areaShown)) { areaShown = nm; showAreaBanner(nm); funArea(nm); missionMark('area', nm); }                  /* settled for half a second: no flicker on a doorstep */
   }
 
   /* ---------- nature: swimming ripples, the summit, photo spots ---------- */
@@ -7613,7 +7649,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
         const tb = document.getElementById('tourBtn'), vt = { on: false, v: null, i: -1, wait: 0, sx: 0, sz: 0 };
         const shut = () => { if (vt.card) { vt.card = 0; if (!$('#art').hidden) $('#artClose').click(); } };
         const stop = msg => { shut(); vt.on = false; vt.wait = 0; vt.done = null; if (goal && goal.vt !== undefined) goal = null; if (vt.sv) { camWant = vt.sv.want; camPitch = vt.sv.pitch; vt.sv = null; } if (msg) toast(msg, 4000); };
-        const next = () => { shut(); vt.i++; vt.wait = 0; if (vt.i >= vt.v.stops.length) { const d = vt.done; stop('코스를 다 돌았어요 🎉'); if (d) d(); return; } const s0 = vt.v.stops[vt.i]; if (window.__vtFast) { pos.x = s0.x; pos.z = s0.z; } goal = { x: s0.x, z: s0.z, vt: vt.i, stuck: 0 }; if (!window.__vtFast) { const pth = findPath(pos.x, pos.z, s0.x, s0.z); if (pth) goal.path = pth; } };   /* __vtFast: the tests step from picture to picture without the walk and the reading time */
+        const next = () => { shut(); vt.i++; vt.wait = 0; if (vt.i >= vt.v.stops.length) { const d = vt.done; stop('코스를 다 돌았어요 🎉'); missionMark('walk'); juice('ok'); if (d) d(); return; } const s0 = vt.v.stops[vt.i]; if (window.__vtFast) { pos.x = s0.x; pos.z = s0.z; } goal = { x: s0.x, z: s0.z, vt: vt.i, stuck: 0 }; if (!window.__vtFast) { const pth = findPath(pos.x, pos.z, s0.x, s0.z); if (pth) goal.path = pth; } };   /* __vtFast: the tests step from picture to picture without the walk and the reading time */
         window.__vt = { busy: () => vt.on || !!V[areaShown], active: () => vt.on, i: () => vt.i, n: () => (vt.v ? vt.v.stops.length : 0), waiting: () => !!vt.wait,
           click: () => { if (vt.on) { stop(''); return; } refit(); const v = V[areaShown]; if (!v || !v.stops.length) return; vt.on = true; vt.v = v; vt.i = -1; vt.sv = { want: camWant, pitch: camPitch }; next(); },
           snaps: () => vt.snaps || 0, list: () => { refit(); return Object.keys(V).map(nm => ({ name: nm, stops: V[nm].stops.map(q => ({ x: q.x, z: q.z })) })); }, has: nm => (V[nm] ? V[nm].stops.length : 0),                                             /* the look round the sights asks whether a place has pictures to walk past, and starts that walk by name; done() is called only when the walk is finished to the end */
@@ -8487,7 +8523,10 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
   }
 
   /* ---------- loop ---------- */
+  /* the feel of moving: leaning into a turn, a runner's stoop and longer stride, a squash on landing, a look about when standing idle. feel.off switches it all off (tests compare) */
+  const feel = { hPrev: 0, turn: 0, run: 0, roll: 0, land: 0, look: 0, fov: 0, off: false }; window.__feel = feel;
   function update(dt) {
+    let gsp = 0;
     tNow += dt;
     for (let i = 0; i < anim.length; i++) anim[i](dt, tNow);
     farCull(tNow);
@@ -8521,7 +8560,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
         else if (g0.seat !== undefined) sitBench(g0.seat);
         else if (occupied(g0.idx)) openWatch(g0.idx); else sit(g0.idx);
       } else {
-        const ox = pos.x, oz = pos.z, sp = SPEED * (g0.place ? (gd > 25 ? 2.2 : 1.5) : 0.9);
+        const ox = pos.x, oz = pos.z, sp = SPEED * (g0.place ? (gd > 25 ? 2.2 : 1.5) : 0.9); gsp = sp;
         tryMove(gx / (gd || 1) * sp * dt, gz / (gd || 1) * sp * dt);
         heading += angDiff(heading, Math.atan2(gx, gz)) * Math.min(1, dt * 12);
         walkAmp = lerp(walkAmp, 1, Math.min(1, dt * 10)); walkPhase += dt * (6 + sp * 0.9);
@@ -8542,10 +8581,15 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
       else { curSp = 0; walkAmp = lerp(walkAmp, 0, Math.min(1, dt * 10)); }
     }
     me.swim = BT.on >= 0 ? 0 : swimAt(pos.x, pos.z); const myGY = gY(pos.x, pos.z); diveStep(dt);
-    if (jmpV !== 0 || jmpY > 0) { jmpV -= 15 * dt; jmpY += jmpV * dt; if (jmpY <= 0) { jmpY = 0; jmpV = 0; } }
-    animateAvatar(me, walkPhase, walkAmp, tNow, myEasel >= 0, mySeat >= 0 ? (benches[mySeat >> 1].low ? 2 : 1) : BT.on >= 0 ? 1 : 0);
-    player.position.set(pos.x, (BT.on >= 0 ? BOATS[BT.on].g.position.y + 0.12 : myGY + Math.abs(Math.sin(walkPhase)) * 0.09 * walkAmp * (1 - me.swim) + DV.y) + me.lift + jmpY, pos.z);
-    player.rotation.y = heading + teleSpin; player.rotation.x = 0.11 * walkAmp + DV.tilt;
+    if (jmpV !== 0 || jmpY > 0) { jmpV -= 15 * dt; jmpY += jmpV * dt; if (jmpY <= 0) { jmpY = 0; jmpV = 0; if (!feel.off) { feel.land = 0.24; puff(pos.x + 0.25, pos.z); puff(pos.x - 0.25, pos.z); } } }
+    { const k8 = Math.min(1, dt * 8), fs = gsp || curSp;
+      feel.turn = lerp(feel.turn, angDiff(feel.hPrev, heading) / Math.max(dt, 0.004), k8); feel.hPrev = heading;
+      feel.run = lerp(feel.run, feel.off || walkAmp < 0.3 || me.swim > 0.3 ? 0 : clamp((fs / SPEED - 1.15) / 0.5, 0, 1), Math.min(1, dt * 6));
+      feel.roll = lerp(feel.roll, feel.off || me.swim > 0.3 || BT.on >= 0 ? 0 : clamp(-feel.turn * 0.045, -0.2, 0.2) * Math.min(1, walkAmp), k8);
+      feel.look = lerp(feel.look, !feel.off && aIdle > 4 && myEasel < 0 && mySeat < 0 && !goal && !me.emote ? Math.sin((aIdle - 4) * 0.8) * 0.55 : 0, Math.min(1, dt * 4)); me.headG.rotation.y = feel.look; }
+    animateAvatar(me, walkPhase, walkAmp * (1 + 0.3 * feel.run), tNow, myEasel >= 0, mySeat >= 0 ? (benches[mySeat >> 1].low ? 2 : 1) : BT.on >= 0 ? 1 : 0);
+    player.position.set(pos.x, (BT.on >= 0 ? BOATS[BT.on].g.position.y + 0.12 : myGY + Math.abs(Math.sin(walkPhase)) * (0.09 + 0.05 * feel.run) * walkAmp * (1 - me.swim) + DV.y) + me.lift + jmpY, pos.z);
+    player.rotation.y = heading + teleSpin; player.rotation.x = 0.11 * walkAmp + 0.15 * feel.run + DV.tilt; player.rotation.z = feel.roll;
     if (walkAmp > 0.6 && !player.userData.hidden) { puffT -= dt; if (puffT <= 0) { puffT = me.swim > 0.4 ? 0.3 : 0.17; if (me.swim > 0.4) ripple(pos.x, pos.z); else puff(pos.x - Math.sin(heading) * 0.2, pos.z - Math.cos(heading) * 0.2); } }
     blob.position.set(pos.x, 0.05 + Math.max(0, myGY), pos.z);
     updateAtmosphere(dt, tNow); underwaterFx(); updateLife(dt, tNow); updateGlow(dt, tNow); sunFollow(pos.x, pos.z); swayT.value = tNow;
@@ -8608,7 +8652,8 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     }
     const artist = pad.open && pad.view !== 'off' && pad.easel >= 0;
     player.visible = !artist && !inspect; blob.visible = !artist && !inspect && DV.y > -0.5 && BT.on < 0; player.userData.hidden = artist;
-    if (teleOn || teleK !== 1) { const ks = Math.max(0.001, teleK); player.scale.set(ks, 1 + (1 - ks) * 1.2, ks); if (teleK < 0.02) { player.visible = false; blob.visible = false; } } else if (player.scale.x !== 1) player.scale.set(1, 1, 1);
+    if (teleOn || teleK !== 1) { const ks = Math.max(0.001, teleK); player.scale.set(ks, 1 + (1 - ks) * 1.2, ks); if (teleK < 0.02) { player.visible = false; blob.visible = false; } } else if (feel.land > 0) { feel.land -= dt; const q = Math.sin(clamp(feel.land / 0.24, 0, 1) * Math.PI) * 0.15; player.scale.set(1 + q * 0.6, 1 - q, 1 + q * 0.6); }   /* landing from a hop: a quick squash */
+    else if (player.scale.x !== 1 || player.scale.y !== 1) player.scale.set(1, 1, 1);
     if (hiddenEasel >= 0 && (!artist || hiddenEasel !== pad.easel)) { easels[hiddenEasel].grp.visible = true; easels[hiddenEasel].ring.visible = true; hiddenEasel = -1; }
     if (artist && hiddenEasel !== pad.easel) { hiddenEasel = pad.easel; easels[hiddenEasel].grp.visible = false; easels[hiddenEasel].ring.visible = false; }   /* clear view past my own easel */
     if (artist) {                                       /* the artist's own eyes: from the seat, over the easel, towards the scenery */
@@ -8666,7 +8711,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     const artistView = pad.open && pad.view !== 'off' && pad.easel >= 0;
     if (!watch.open && (!pad.open || artistView)) {
       const W = window.innerWidth, H = window.innerHeight, sh = Math.round(H * 0.3), split = artistView && pad.view === 'split';
-      const vh = split ? sh : H, asp = W / vh, fov = (asp < 1 ? 64 : 52) * (artistView ? look.zoom : 1);
+      const vh = split ? sh : H, asp = W / vh, fov = (asp < 1 ? 64 : 52) * (artistView ? look.zoom : 1) + (artistView ? 0 : Math.round(feel.run * 45) / 10);   /* running opens the view a little */
       if (split) { renderer.setScissorTest(true); renderer.setViewport(0, H - sh, W, sh); renderer.setScissor(0, H - sh, W, sh); }
       else { renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); }
       if (Math.abs(camera.aspect - asp) > 1e-4 || camera.fov !== fov) { camera.aspect = asp; camera.fov = fov; camera.updateProjectionMatrix(); }
@@ -8717,7 +8762,7 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
   /* ----- stamps ----- */
   function funStamp(c) {
     if (!c || !c.id || fun.stamps[c.id]) return;
-    fun.stamps[c.id] = Date.now(); const n = Object.keys(fun.stamps).length; funSave();
+    fun.stamps[c.id] = Date.now(); const n = Object.keys(fun.stamps).length; funSave(); juice('stamp');
     let msg = '📖 도감에 「' + c.title + '」 도장! (' + n + '/' + FUN_ALL.length + ')';
     const ms = FUN_MS.find(m => m[0] === n);
     if (ms && !fun.ms[n]) { fun.ms[n] = 1; msg += ' 🎉 칭호 「' + ms[1] + '」 ' + funAdd(ms[2]); }
@@ -8892,6 +8937,9 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
     let c = card(); el('div', 'sum', '📖 도장 ' + stamped + '/' + FUN_ALL.length + (funTitle() ? ' · 「' + funTitle() + '」' : ''), c);
     el('p', 'note', '명화와 조각을 보면 도장이 찍혀요', c); bar(c, stamped, FUN_ALL.length);
     const nx = FUN_MS.find(m => stamped < m[0]); if (nx) el('p', 'note', '다음 칭호 「' + nx[1] + '」까지 도장 ' + (nx[0] - stamped) + '개', c);
+    { const st = msState(), L = msList(st.d), k = L.filter(m => (st.p[m.id] || 0) >= m.n).length; c = card('🎯 오늘의 미션 ' + k + '/3' + (st.done ? ' 🎉' : '')); c.id = 'msCard';
+      L.forEach(m => { const v = Math.min(m.n, st.p[m.id] || 0); el('p', v >= m.n ? 'msOk' : '', (v >= m.n ? '✅ ' : '⬜ ') + m.t + (m.n > 1 ? ' (' + v + '/' + m.n + ')' : ''), c); });
+      el('p', 'note', (fun.ms2 && fun.ms2.n > 1 && fun.ms2.last >= st.d - 1 ? '연속 ' + fun.ms2.n + '일째 완료 중 · ' : '') + '미션은 매일 자정에 바뀌어요', c); }
 
     const wk = funWeekState(), f = funFeat(), th = funTheme(), wg = FUN_WINGS[f];
     c = card('📅 이번 주 (월요일마다 바뀌어요)');
@@ -8930,6 +8978,40 @@ const benches = [];  /* {x, z, ry}: every bench, two seats each */
   { let welcomed = false; anim.push(() => { if (started && !welcomed) { welcomed = true; setTimeout(() => { const wg = FUN_WINGS[funFeat()]; toast('📖 이번 주 구역은 「' + (wg ? wg.name : '') + '」! 「더보기 → 관람 도감」에서 도장을 확인해 보세요', 6500); }, 12000); } }); }
   window.__fun = { fun: fun, acorns: FUN_ACORNS, stamp: funStamp, render: funRender, score: funScoreMasks, stars: funStars, quiz: funQuiz, locks: FUN_LOCKS, locked: funLocked, week: funWeekNo, feat: funFeat, add: funAdd };
 
+  /* ----- today's three missions: something to see, somewhere to go, something to do. The same three for everybody, by the calendar (Korea time); kept on this phone like the rest.
+     Nothing is locked behind them: they are something to do today, and a count of the days in a row I did them all ----- */
+  const MS_GO = ['모네의 정원', '쇠라의 점묘 공원', '르누아르의 무도회', '드가의 발레 무대', '호쿠사이 파도관', '고흐의 노란 집', '등불 야시장', '조각 전시관', '바닷가', '호숫가', '풍차 들판', '꽃길 정원', '야외 전시 정원'];
+  const MS_DO = [['draw', '이젤에 앉아 그림 그리기'], ['emote', '「표현」으로 인사하기'], ['walk', '코스 걷기를 끝까지 돌기'], ['hang', '빈 액자에 내 그림 걸기']];
+  const msDay = () => Math.floor((Date.now() + 9 * 3600000) / 86400000) + (window.__msShift || 0);
+  function msList(d) {
+    const h = FUN_HS.length ? FUN_HS[d % FUN_HS.length] : null, g = MS_GO[(d * 7 + 3) % MS_GO.length], o = MS_DO[(d * 5 + 1) % MS_DO.length];
+    return [(d % 2 === 0 || !h) ? { id: 'see', t: '명화 3점 보기', n: 3 } : { id: 'seeh', t: h.name + '의 그림 2점 보기', n: 2, ids: h.pieces.map(q => q.id) }, { id: 'go', t: '「' + g + '」에 가 보기', n: 1, place: g }, { id: o[0], t: o[1], n: 1 }];
+  }
+  function msState() { const d = msDay(); if (!fun.dm || fun.dm.d !== d || !fun.dm.p) fun.dm = { d: d, p: {}, seen: {}, done: 0 }; return fun.dm; }
+  function msPaint() { const ch = $('#msChip'); if (!ch) return; const st = msState(), k = msList(st.d).filter(m => (st.p[m.id] || 0) >= m.n).length; ch.textContent = st.done ? '🎯 완료' : '🎯 ' + k + '/3'; ch.setAttribute('aria-label', '오늘의 미션 ' + k + '/3'); ch.hidden = !started; }
+  function missionMark(kind, data) {
+    try {
+      const st = msState(), L = msList(st.d); let hit = null;
+      L.forEach(m => { const cur = st.p[m.id] || 0; if (cur >= m.n || hit) return; let ok = false;
+        if (kind === 'see' && data && data.id) { if (m.id === 'see' && !st.seen[data.id]) ok = true; else if (m.id === 'seeh' && m.ids.indexOf(data.id) >= 0 && !st.seen[data.id]) ok = true; if (ok) st.seen[data.id] = 1; }
+        else if (kind === 'area') ok = m.id === 'go' && data === m.place;
+        else ok = m.id === kind;
+        if (ok) { st.p[m.id] = cur + 1; hit = m; } });
+      if (!hit) return;
+      const all = L.every(m => (st.p[m.id] || 0) >= m.n), one = (st.p[hit.id] || 0) >= hit.n;
+      if (all && !st.done) { st.done = 1; const z = fun.ms2 && fun.ms2.last === st.d - 1 ? fun.ms2.n + 1 : 1; fun.ms2 = { n: z, last: st.d };
+        setTimeout(() => { juice('done'); toast('🎉 오늘의 미션 3개를 모두 했어요!' + (z > 1 ? ' 연속 ' + z + '일째예요' : ''), 6000); }, 2600); }
+      else if (one) setTimeout(() => { juice('ok'); toast('🎯 미션 완료: ' + hit.t, 3500); }, 2600);
+      funSave(); msPaint();
+    } catch (e) {}
+  }
+  $('#msChip').addEventListener('click', () => { $('#funBtn').click(); const c = document.getElementById('msCard'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'start' }); });
+  setInterval(msPaint, 3000);
+  window.__ms = { list: () => msList(msState().d), state: () => JSON.parse(JSON.stringify(msState())), mark: missionMark, streak: () => fun.ms2 || null, paint: msPaint };
+  /* a tip under the way in, a new one every few seconds */
+  (function () { const el = $('#introTip'); if (!el) return; const st = msState(), L = msList(st.d);
+    const tips = ['💡 조이스틱을 끝까지 밀면 달려요', '💡 화면의 빈 곳을 톡 누르면 폴짝 뛰어요', '🎯 오늘의 미션: ' + L[0].t + ' · ' + L[1].t.replace(/[「」]/g, '') + ' · ' + L[2].t.replace(/[「」]/g, ''), '💡 그림 앞에서 「작품 이야기 듣기」를 누르면 도감에 도장이 찍혀요', '💡 「더보기 → 명소 한 바퀴」로 미술관을 한 번에 둘러볼 수 있어요', '💡 밤이 되면 풀벌레가 울고, 장소마다 음악이 달라져요', '💡 「더보기 → 앱으로 설치」를 하면 홈 화면에서 바로 열려요'];
+    let i = Math.floor(Math.random() * tips.length); const show = () => { el.textContent = tips[i % tips.length]; i++; }; show(); const iv = setInterval(() => { if (started) { clearInterval(iv); return; } show(); }, 4200); })();
   /* ---------- monthly vote (이달의 작품): a tab in the hall of fame ---------- */
   const vote = { month: '', mine: [], n: {}, last: null, off: false };
   const kstNow = () => new Date(Date.now() + 9 * 3600000);

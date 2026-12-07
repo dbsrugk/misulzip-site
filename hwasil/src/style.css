@@ -420,6 +420,10 @@ body.padOpen #hud { visibility: hidden; }
 #firstCard li.ok::before { content: '✅'; font-size: 14px; }
 #firstX { position: absolute; right: 4px; top: 3px; border: 0; background: none; font-size: 16px; padding: 4px 6px; color: var(--ink); cursor: pointer; }
 body.clean #firstCard { visibility: hidden; }
+#msChip { position: fixed; left: 50%; translate: -50% 0; top: calc(14px + env(safe-area-inset-top, 0px)); z-index: 18; font-size: 13px; padding: 5px 9px; white-space: nowrap; }   /* in the gap of the top row, clear of the messages below it */
+#msChip[hidden] { display: none; }
+body.clean #msChip { visibility: hidden; }
+#fun .msOk { color: var(--muted); }
 #instTip { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(86px + env(safe-area-inset-bottom, 0px)); z-index: 19; width: min(92vw, 360px); background: rgba(255, 253, 247, 0.97); border: 2px solid var(--ink); border-radius: 14px; padding: 9px 10px; font-size: 14px; line-height: 1.35; box-shadow: 0 3px 0 rgba(40, 26, 12, 0.25); display: flex; align-items: center; gap: 8px; }
 #instTip[hidden] { display: none; }
 #instTip img { width: 38px; height: 38px; border-radius: 9px; flex: none; }
@@ -599,3 +603,14 @@ body.clean #instTip { visibility: hidden; }
 #diveKeys button.on { background: var(--yellow); color: #33261c; }
 #joy { background: rgba(44, 31, 22, 0.42) !important; border: 1.5px solid var(--hudLine) !important; }
 #knob { background: rgba(248, 234, 208, 0.92) !important; border: 1.5px solid rgba(51, 38, 28, 0.6) !important; }
+/* pressing a button gives a little: it sinks while the finger is on it (the `scale` property leaves any transform alone) */
+button, .chip, .btn { transition: scale 0.08s ease-out, filter 0.08s ease-out; }
+button:active, .chip:active, .btn:active { scale: 0.95; filter: brightness(0.93); }
+@media (prefers-reduced-motion: reduce) { button, .chip, .btn { transition: none; } button:active, .chip:active, .btn:active { scale: 1; } }
+#introTip { margin: 10px 0 0; min-height: 2.6em; font-size: 13px; line-height: 1.3; color: var(--muted); text-align: center; }
+/* windows and messages arrive with a small movement instead of just appearing */
+@keyframes hwIn { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
+@keyframes hwPop { 0% { opacity: 0; scale: 0.9; } 60% { opacity: 1; scale: 1.03; } 100% { scale: 1; } }
+.sheet { animation: hwIn 0.18s ease-out; }
+#toast, #instTip { animation: hwPop 0.22s ease-out; }
+@media (max-width: 359px) { #msChip { display: none; } }   /* no room for it in the top row of a very narrow phone: the album still has the card */

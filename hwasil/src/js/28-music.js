@@ -155,6 +155,14 @@
     return {
       unlock() { if (on) start(); },                                   /* browsers only allow sound after a tap */
       toggle() { on = !on; store('hw-music', on ? '1' : '0'); if (on) start(); else apply(); return on; },
+      /* short sounds for things I do: a tap on a button, a stamp in the album, a picture hung, a goal reached */
+      ui(kind) { if (!ctx || ctx.state !== 'running' || level() <= 0) return false; const now = ctx.currentTime + 0.01; cnt.ui = (cnt.ui || 0) + 1;
+        if (kind === 'tap') tone(1150, now, 0.06, 'sine', 0.03, false);
+        else if (kind === 'stamp') { tone(150, now, 0.14, 'sine', 0.12, false); tone(1320, now + 0.07, 0.4, 'sine', 0.05, true); }
+        else if (kind === 'hang') [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, now + i * 0.075, 0.55, 'triangle', 0.065, true));
+        else if (kind === 'done') [659.25, 783.99, 1046.5, 1318.5, 1568].forEach((f, i) => tone(f, now + i * 0.09, 0.7, 'triangle', 0.06, true));
+        else tone(880, now, 0.3, 'sine', 0.045, true);
+        return true; },
       setVol(v) { vol = clamp(v, 0, 1); store('hw-vol', String(vol)); apply(); },
       get on() { return on; }, get vol() { return vol; },
       hint() { if (on && (!ctx || ctx.state !== 'running')) toast('🎵 화면을 한 번 터치하면 음악이 시작돼요', 5000); },
@@ -171,3 +179,12 @@
     r.addEventListener('input', () => { music.setVol(r.value / 100); if (!music.on && r.value > 0) { music.toggle(); paint(); } });
   })();
 
+  /* ----- the feel of pressing things: a small sound, and on a phone a short buzz (settings: 진동) ----- */
+  const buzzOn = () => store('hw-buzz') !== '0';
+  function buzz(pat) { try { if (buzzOn() && navigator.vibrate) navigator.vibrate(pat); } catch (e) {} }
+  let juiceN = 0;
+  function juice(kind, x, y, z) { juiceN++; music.ui(kind); buzz(kind === 'tap' ? 8 : kind === 'hang' || kind === 'done' ? [18, 40, 28] : 16); if (x !== undefined) sparkleAt(x, y, z); }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button, .chip, .roomRow, .sw, .emo'); if (b && !b.disabled && started) juice('tap'); }, true);
+  (function () { const paint = () => document.querySelectorAll('#bzSeg button').forEach(b => b.classList.toggle('on', (b.dataset.b === '1') === buzzOn()));
+    document.querySelectorAll('#bzSeg button').forEach(b => b.addEventListener('click', () => { store('hw-buzz', b.dataset.b); paint(); if (b.dataset.b === '1') buzz(30); })); paint(); })();
+  window.__juice = { n: () => juiceN, buzzOn: buzzOn };

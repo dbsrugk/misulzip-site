@@ -36,7 +36,7 @@
   /* ----- stamps ----- */
   function funStamp(c) {
     if (!c || !c.id || fun.stamps[c.id]) return;
-    fun.stamps[c.id] = Date.now(); const n = Object.keys(fun.stamps).length; funSave();
+    fun.stamps[c.id] = Date.now(); const n = Object.keys(fun.stamps).length; funSave(); juice('stamp');
     let msg = '📖 도감에 「' + c.title + '」 도장! (' + n + '/' + FUN_ALL.length + ')';
     const ms = FUN_MS.find(m => m[0] === n);
     if (ms && !fun.ms[n]) { fun.ms[n] = 1; msg += ' 🎉 칭호 「' + ms[1] + '」 ' + funAdd(ms[2]); }
@@ -211,6 +211,9 @@
     let c = card(); el('div', 'sum', '📖 도장 ' + stamped + '/' + FUN_ALL.length + (funTitle() ? ' · 「' + funTitle() + '」' : ''), c);
     el('p', 'note', '명화와 조각을 보면 도장이 찍혀요', c); bar(c, stamped, FUN_ALL.length);
     const nx = FUN_MS.find(m => stamped < m[0]); if (nx) el('p', 'note', '다음 칭호 「' + nx[1] + '」까지 도장 ' + (nx[0] - stamped) + '개', c);
+    { const st = msState(), L = msList(st.d), k = L.filter(m => (st.p[m.id] || 0) >= m.n).length; c = card('🎯 오늘의 미션 ' + k + '/3' + (st.done ? ' 🎉' : '')); c.id = 'msCard';
+      L.forEach(m => { const v = Math.min(m.n, st.p[m.id] || 0); el('p', v >= m.n ? 'msOk' : '', (v >= m.n ? '✅ ' : '⬜ ') + m.t + (m.n > 1 ? ' (' + v + '/' + m.n + ')' : ''), c); });
+      el('p', 'note', (fun.ms2 && fun.ms2.n > 1 && fun.ms2.last >= st.d - 1 ? '연속 ' + fun.ms2.n + '일째 완료 중 · ' : '') + '미션은 매일 자정에 바뀌어요', c); }
 
     const wk = funWeekState(), f = funFeat(), th = funTheme(), wg = FUN_WINGS[f];
     c = card('📅 이번 주 (월요일마다 바뀌어요)');
@@ -249,3 +252,37 @@
   { let welcomed = false; anim.push(() => { if (started && !welcomed) { welcomed = true; setTimeout(() => { const wg = FUN_WINGS[funFeat()]; toast('📖 이번 주 구역은 「' + (wg ? wg.name : '') + '」! 「더보기 → 관람 도감」에서 도장을 확인해 보세요', 6500); }, 12000); } }); }
   window.__fun = { fun: fun, acorns: FUN_ACORNS, stamp: funStamp, render: funRender, score: funScoreMasks, stars: funStars, quiz: funQuiz, locks: FUN_LOCKS, locked: funLocked, week: funWeekNo, feat: funFeat, add: funAdd };
 
+  /* ----- today's three missions: something to see, somewhere to go, something to do. The same three for everybody, by the calendar (Korea time); kept on this phone like the rest.
+     Nothing is locked behind them: they are something to do today, and a count of the days in a row I did them all ----- */
+  const MS_GO = ['모네의 정원', '쇠라의 점묘 공원', '르누아르의 무도회', '드가의 발레 무대', '호쿠사이 파도관', '고흐의 노란 집', '등불 야시장', '조각 전시관', '바닷가', '호숫가', '풍차 들판', '꽃길 정원', '야외 전시 정원'];
+  const MS_DO = [['draw', '이젤에 앉아 그림 그리기'], ['emote', '「표현」으로 인사하기'], ['walk', '코스 걷기를 끝까지 돌기'], ['hang', '빈 액자에 내 그림 걸기']];
+  const msDay = () => Math.floor((Date.now() + 9 * 3600000) / 86400000) + (window.__msShift || 0);
+  function msList(d) {
+    const h = FUN_HS.length ? FUN_HS[d % FUN_HS.length] : null, g = MS_GO[(d * 7 + 3) % MS_GO.length], o = MS_DO[(d * 5 + 1) % MS_DO.length];
+    return [(d % 2 === 0 || !h) ? { id: 'see', t: '명화 3점 보기', n: 3 } : { id: 'seeh', t: h.name + '의 그림 2점 보기', n: 2, ids: h.pieces.map(q => q.id) }, { id: 'go', t: '「' + g + '」에 가 보기', n: 1, place: g }, { id: o[0], t: o[1], n: 1 }];
+  }
+  function msState() { const d = msDay(); if (!fun.dm || fun.dm.d !== d || !fun.dm.p) fun.dm = { d: d, p: {}, seen: {}, done: 0 }; return fun.dm; }
+  function msPaint() { const ch = $('#msChip'); if (!ch) return; const st = msState(), k = msList(st.d).filter(m => (st.p[m.id] || 0) >= m.n).length; ch.textContent = st.done ? '🎯 완료' : '🎯 ' + k + '/3'; ch.setAttribute('aria-label', '오늘의 미션 ' + k + '/3'); ch.hidden = !started; }
+  function missionMark(kind, data) {
+    try {
+      const st = msState(), L = msList(st.d); let hit = null;
+      L.forEach(m => { const cur = st.p[m.id] || 0; if (cur >= m.n || hit) return; let ok = false;
+        if (kind === 'see' && data && data.id) { if (m.id === 'see' && !st.seen[data.id]) ok = true; else if (m.id === 'seeh' && m.ids.indexOf(data.id) >= 0 && !st.seen[data.id]) ok = true; if (ok) st.seen[data.id] = 1; }
+        else if (kind === 'area') ok = m.id === 'go' && data === m.place;
+        else ok = m.id === kind;
+        if (ok) { st.p[m.id] = cur + 1; hit = m; } });
+      if (!hit) return;
+      const all = L.every(m => (st.p[m.id] || 0) >= m.n), one = (st.p[hit.id] || 0) >= hit.n;
+      if (all && !st.done) { st.done = 1; const z = fun.ms2 && fun.ms2.last === st.d - 1 ? fun.ms2.n + 1 : 1; fun.ms2 = { n: z, last: st.d };
+        setTimeout(() => { juice('done'); toast('🎉 오늘의 미션 3개를 모두 했어요!' + (z > 1 ? ' 연속 ' + z + '일째예요' : ''), 6000); }, 2600); }
+      else if (one) setTimeout(() => { juice('ok'); toast('🎯 미션 완료: ' + hit.t, 3500); }, 2600);
+      funSave(); msPaint();
+    } catch (e) {}
+  }
+  $('#msChip').addEventListener('click', () => { $('#funBtn').click(); const c = document.getElementById('msCard'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'start' }); });
+  setInterval(msPaint, 3000);
+  window.__ms = { list: () => msList(msState().d), state: () => JSON.parse(JSON.stringify(msState())), mark: missionMark, streak: () => fun.ms2 || null, paint: msPaint };
+  /* a tip under the way in, a new one every few seconds */
+  (function () { const el = $('#introTip'); if (!el) return; const st = msState(), L = msList(st.d);
+    const tips = ['💡 조이스틱을 끝까지 밀면 달려요', '💡 화면의 빈 곳을 톡 누르면 폴짝 뛰어요', '🎯 오늘의 미션: ' + L[0].t + ' · ' + L[1].t.replace(/[「」]/g, '') + ' · ' + L[2].t.replace(/[「」]/g, ''), '💡 그림 앞에서 「작품 이야기 듣기」를 누르면 도감에 도장이 찍혀요', '💡 「더보기 → 명소 한 바퀴」로 미술관을 한 번에 둘러볼 수 있어요', '💡 밤이 되면 풀벌레가 울고, 장소마다 음악이 달라져요', '💡 「더보기 → 앱으로 설치」를 하면 홈 화면에서 바로 열려요'];
+    let i = Math.floor(Math.random() * tips.length); const show = () => { el.textContent = tips[i % tips.length]; i++; }; show(); const iv = setInterval(() => { if (started) { clearInterval(iv); return; } show(); }, 4200); })();

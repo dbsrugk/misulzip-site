@@ -199,7 +199,7 @@
     ['pointerup', 'pointercancel'].forEach(ev => wr.addEventListener(ev, e => { art.ptr.delete(e.pointerId); if (art.ptr.size < 2) art.g = null; }));
     wr.addEventListener('wheel', e => { e.preventDefault(); artZoomAbout(e.clientX, e.clientY, art.z * Math.exp(-clamp(e.deltaY, -400, 400) * 0.002)); }, { passive: false });
   }
-  function showDocent(sl) { firstMark('see');
+  function showDocent(sl) { firstMark('see'); missionMark('see', sl && sl.cat);
     const c = sl.cat; if (!c) return;
     rxSlot = sl; buildRx($('#rxBarA')); loadRx(sl);
     openArt(c);

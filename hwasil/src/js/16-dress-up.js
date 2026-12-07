@@ -51,7 +51,7 @@
   $('#dressBtn').addEventListener('click', () => { if (started) openDress(); });
   EMOTES.forEach(em => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'emo'; b.textContent = em.icon; b.dataset.e = em.id; b.setAttribute('aria-label', em.name);
-    b.addEventListener('click', () => { if (!started || pad.open || watch.open) return; myEmote = { id: em.id, n: myEmote.n + 1 }; startEmote(me, em); pushPresence(true); $('#emoteBar').hidden = true; });
+    b.addEventListener('click', () => { if (!started || pad.open || watch.open) return; myEmote = { id: em.id, n: myEmote.n + 1 }; startEmote(me, em); missionMark('emote'); pushPresence(true); $('#emoteBar').hidden = true; });
     $('#emoteBar').appendChild(b);
   });
   $('#emoteBtn').addEventListener('click', () => { if (started) $('#emoteBar').hidden = !$('#emoteBar').hidden; });
